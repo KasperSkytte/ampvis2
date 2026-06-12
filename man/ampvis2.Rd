@@ -24,6 +24,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Kasper Skytte Andersen \email{ksa@bio.aau.dk} (\href{https://orcid.org/0000-0002-5423-0958}{ORCID})
   \item Mads Albertsen \email{MadsAlbertsen85@gmail.com} (\href{https://orcid.org/0000-0002-6151-190X}{ORCID})
   \item Rasmus Hansen Kirkegaard \email{rhk@bio.aau.dk} (\href{https://orcid.org/0000-0003-3349-3617}{ORCID})
 }
