@@ -621,7 +621,7 @@ amp_ordinate <- function(data,
 
   ##### Plot sample points  #####
   if (!is.null(sample_plotly)) {
-    if (identical(sample_plotly, "all") | isTRUE(sample_plotly)) {
+    if (identical(tolower(sample_plotly), "all") | isTRUE(sample_plotly)) {
       sample_plotly <- colnames(data$metadata)
     }
     data_plotly <- apply(
