@@ -571,9 +571,9 @@ amp_ordinate <- function(data,
   }
   
   ##### Spider plot #####
-  if (!identical(sample_spider, FALSE)) {
-    if (is.null(sample_color_by) && identical(sample_spider, TRUE)) {
-      stop("sample_spider requires sample_color_by or a grouping variable.", call. = FALSE)
+  if (!isFALSE(sample_spider)) {
+    if (is.null(sample_color_by) && isTRUE(sample_spider)) {
+      stop("sample_spider requires sample_color_by, or provide a grouping variable instead.", call. = FALSE)
     }
     spider_group <- sample_color_by
     
@@ -582,7 +582,7 @@ amp_ordinate <- function(data,
     }
     
     # override only if user explicitly passes a variable
-    if (!identical(sample_spider, TRUE) && !is.null(sample_spider)) {
+    if (!isTRUE(sample_spider) && !is.null(sample_spider)) {
       spider_group <- sample_spider
     }
     
