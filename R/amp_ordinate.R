@@ -113,6 +113,7 @@
 #' @importFrom purrr imap
 #' @importFrom tidyr unite
 #' @importFrom grDevices chull
+#' @importFrom rlang sym
 #'
 #' @export
 #'
@@ -606,12 +607,12 @@ amp_ordinate <- function(data,
     plot <- plot +
       geom_segment(
         data = spider_df,
-        aes_string(
-          x = x_axis_name,
-          y = y_axis_name,
-          xend = "cx",
-          yend = "cy",
-          colour = spider_group
+        aes(
+          x = !!sym(x_axis_name),
+          y = !!sym(y_axis_name),
+          xend = cx,
+          yend = cy,
+          colour = !!sym(spider_group)
         ),
         alpha = 0.5 * opacity,
         linewidth = 0.4,
