@@ -74,70 +74,54 @@ amp_merge_ampvis2 <- function(
   )
 
   # ensure all objects have refseqs loaded when merging by refseq
+  if (isTRUE(by_refseq) && !all(has_refseq)) {
+    stop("All objects must have DNA sequences loaded to be able to merge by DNA sequence (recommended). Otherwise merge by OTU name by setting by_refseq = FALSE if you're sure it makes sense for your data.", call. = FALSE) # nolint
+  }
+
+  # all objects must be either normalised or not, cant have both
+  normalised <- obj_list %>%
+    lapply(
+      attr,
+      which = "normalised",
+      exact = TRUE
+    ) %>%
+    unlist()
+
+  if (sum(normalised) > 0L & sum(normalised) != length(obj_list)) {
+    stop("All objects must be either normalised or not, not mixed", call. = FALSE) # nolint
+  }
+
+  # no duplicate samples between objects are allowed (check abund)
+  abund_samples <- unlist(lapply(obj_list, function(x) colnames(x[["abund"]])))
+  if (any(duplicated(abund_samples))) {
+    stop("One or more samples occurs more than once between the objects (according to abundance table)", call. = FALSE) # nolint
+  }
+
+  # no duplicate samples between objects are allowed (check sample metadata)
+  metadata_samples <- unlist(lapply(obj_list, function(x) x[["metadata"]][[1]]))
+  if (any(duplicated(metadata_samples))) {
+    stop("One or more samples occurs more than once between the objects (according to sample metadata)", call. = FALSE) # nolint
+  }
+
   if (isTRUE(by_refseq)) {
-    if (!all(has_refseq)) {
-      stop("All objects must have DNA sequences loaded to be able to merge by DNA sequence (recommended). Otherwise merge by OTU name by setting by_refseq = FALSE if you're sure it makes sense for your data.", call. = FALSE) # nolint
-    }
-  
-    # all objects must be either normalised or not, cant have both
-    normalised <- obj_list %>%
+    # for each object replace OTU names and rownames with the full DNA sequences
+    # in both abund and tax, also making sure the order is identical
+    obj_list <- obj_list %>%
       lapply(
-        attr,
-        which = "normalised",
-        exact = TRUE
-      ) %>%
-      unlist()
-  
-    if (sum(normalised) > 0L & sum(normalised) != length(obj_list)) {
-      stop("All objects must be either normalised or not, not mixed", call. = FALSE) # nolint
-    }
-  
-    # no duplicate samples between objects are allowed (check abund)
-    obj_list %>%
-      lapply(
-        function(x) {
-          colnames(x[["abund"]])
+        function(obj) {
+          obj$abund$OTU <- rownames(obj$abund)
+          refseq_chr <- obj$refseq %>%
+            as.character() %>%
+            lapply(paste, collapse = "") %>%
+            unlist(use.names = TRUE)
+          obj$abund <- obj$abund[names(refseq_chr), ]
+          obj$abund$OTU <- refseq_chr -> rownames(obj$abund)
+
+          obj$tax <- obj$tax[names(refseq_chr), ]
+          obj$tax$OTU <- refseq_chr -> rownames(obj$tax)
+          obj
         }
-      ) %>%
-      unlist() %>%
-      duplicated() %>%
-      any() %>%
-      if (.) {
-        stop("One or more samples occurs more than once between the objects (according to abundance table)", call. = FALSE) # nolint
-      }
-  
-    # no duplicate samples between objects are allowed (check sample metadata)
-    obj_list %>%
-      lapply(
-        function(x) {
-          x[["metadata"]][[1]]
-        }
-      ) %>%
-      unlist() %>%
-      duplicated() %>%
-      any() %>%
-      if (.) {
-        stop("One or more samples occurs more than once between the objects (according to sample metadata)", call. = FALSE) # nolint
-      }
-  
-      # for each object replace OTU names and rownames with the full DNA sequences
-      # in both abund and tax, also making sure the order is identical
-      obj_list <- obj_list %>%
-        lapply(
-          function(obj) {
-            obj$abund$OTU <- rownames(obj$abund)
-            refseq_chr <- obj$refseq %>%
-              as.character() %>%
-              lapply(paste, collapse = "") %>%
-              unlist(use.names = TRUE)
-            obj$abund <- obj$abund[names(refseq_chr), ]
-            obj$abund$OTU <- refseq_chr -> rownames(obj$abund)
-  
-            obj$tax <- obj$tax[names(refseq_chr), ]
-            obj$tax$OTU <- refseq_chr -> rownames(obj$tax)
-            obj
-          }
-        )
+      )
   }
 
   # merge abundance tables
@@ -227,7 +211,7 @@ amp_merge_ampvis2 <- function(
       out_obj,
       fasta = refseq_names,
       unmatched_prefix = unmatched_prefix,
-      rename_unmatched = TRUE
+      rename_unmatched = rename_unmatched
     )
   }
   

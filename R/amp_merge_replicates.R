@@ -59,15 +59,21 @@ amp_merge_replicates <- function(data,
   groups <- data$metadata[which(data$metadata[, merge_var] != ""), merge_var]
   groups <- unique(na.omit(groups))
 
+  # new sample ID's: the group name if the sample is part of a group,
+  # otherwise keep the original sample ID
+  newIDs <- ifelse(
+    data$metadata[[merge_var]] %chin% groups,
+    data$metadata[[merge_var]],
+    as.character(data$metadata[[1]])
+  )
+
   # add a group column to the abundance table to define the groups
-  tempabund <- data$metadata[, c(1, which(colnames(data$metadata) == merge_var))] %>%
-    merge(as.data.frame(t(data$abund)), by.x = 1, by.y = 0, sort = FALSE) %>%
-    {
-      .[, 1] <- ifelse(.[, 2] %chin% groups, .[, 2], .[, 1])
-      colnames(.)[1] <- merge_var
-      .[, -2]
-    } %>%
-    data.table::data.table()
+  tempabund <- data.table::data.table(
+    newIDs,
+    t(data$abund[, as.character(data$metadata[[1]]), drop = FALSE]),
+    check.names = FALSE
+  )
+  colnames(tempabund)[1] <- merge_var
 
   # melt to long format, calculate mean per group and
   # taxon, and cast back to wide format
@@ -105,7 +111,7 @@ amp_merge_replicates <- function(data,
   # create new metadata by removing duplicates and only keep
   # the first row in each new sample group. Move merge variable to first column
   # and use as new sample ID's
-  out$metadata[[1]] <- tempabund[[1]]
+  out$metadata[[1]] <- newIDs
   out$metadata <- out$metadata[
     ,
     colnames(out$metadata) != merge_var,
