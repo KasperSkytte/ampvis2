@@ -51,11 +51,7 @@ amp_rankabundance <- function(data,
   d[, cumProp := cumsum(prop), by = group_by]
   d[, rank := seq_len(.N), by = group_by]
   d[is.na(sd), sd := 0]
-  if (length(group_by) > 1L) {
-    d[, .Group := do.call(paste, c(.SD, sep = " ")), .SDcols = group_by]
-  } else {
-    d[, .Group := as.character(get(group_by))]
-  }
+  d[, .Group := groupFactor(d, group_by)]
 
   # generate plot
   plot <- ggplot(

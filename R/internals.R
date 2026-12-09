@@ -799,3 +799,27 @@ unzip_file <- function(file) {
 #' Replacement for ":::" to suppress R CMD CHECK warnings
 # `%:::%` <- function(pkg, fun)
 #  get(fun, envir = asNamespace(pkg), inherits = FALSE)
+#' @title Combine one or more variables into a single grouping factor
+#' @description Used internally to group samples by one or more metadata variables. The order of the levels of factor variables is kept, so that the groups are plotted in the same order as defined in the metadata. Character and numeric variables are sorted as usual. When multiple variables are combined, the levels are sorted by the first variable, then by the second, and so on.
+#'
+#' @param metadata A data frame or data.table with the variables.
+#' @param group_by Character vector with one or more column names in \code{metadata}.
+#' @param sep Separator used when combining multiple variables. (\emph{default:} \code{" "})
+#'
+#' @return A factor with the same length as the number of rows in \code{metadata}. Unused levels are dropped.
+#' @keywords internal
+groupFactor <- function(metadata, group_by, sep = " ") {
+  vars <- lapply(group_by, function(var) {
+    x <- metadata[[var]]
+    if (is.factor(x)) {
+      droplevels(x)
+    } else {
+      factor(x)
+    }
+  })
+  if (length(vars) == 1L) {
+    vars[[1L]]
+  } else {
+    interaction(vars, sep = sep, lex.order = TRUE, drop = TRUE)
+  }
+}

@@ -258,10 +258,10 @@ amp_heatmap <- function(data,
   suppressWarnings(
     if (!is.null(group_by)) {
       if (length(group_by) > 1) {
-        grp <- data.frame(Sample = data$metadata[, 1], .Group = apply(data$metadata[, group_by], 1, paste, collapse = " "))
+        grp <- data.frame(Sample = data$metadata[, 1], .Group = groupFactor(data$metadata, group_by))
         oldGroup <- unique(cbind.data.frame(data$metadata[, group_by], .Group = grp$.Group))
       } else {
-        grp <- data.frame(Sample = data$metadata[, 1], .Group = data$metadata[, group_by])
+        grp <- data.frame(Sample = data$metadata[, 1], .Group = groupFactor(data$metadata, group_by))
       }
       abund3$.Group <- grp$.Group[match(abund3$Sample, grp$Sample)]
       abund5 <- abund3
@@ -501,18 +501,10 @@ amp_heatmap <- function(data,
     }
 
     if (!is.null(facet_by)) {
-      if (length(ogroup) > 1) {
-        heatmap$data$.Group <- apply(heatmap$data[, ogroup], 1, paste, collapse = " ")
-      } else {
-        heatmap$data$.Group <- heatmap$data[, ogroup]
-      }
+      heatmap$data$.Group <- groupFactor(heatmap$data, ogroup)
 
       if (plot_values == TRUE) {
-        if (length(ogroup) > 1) {
-          heatmap$layers[[2]]$data$.Group <- apply(heatmap$layers[[2]]$data[, ogroup], 1, paste, collapse = " ")
-        } else {
-          heatmap$layers[[2]]$data$.Group <- heatmap$layers[[2]]$data[, ogroup]
-        }
+        heatmap$layers[[2]]$data$.Group <- groupFactor(heatmap$layers[[2]]$data, ogroup)
       }
       heatmap <- heatmap + facet_grid(reformulate(facet_by), scales = "free_x", space = "free")
       heatmap <- heatmap + theme(strip.text = element_text(size = 10))

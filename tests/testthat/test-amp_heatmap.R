@@ -244,3 +244,22 @@ test_that("amp_heatmap functions plot works below Genus level (#164)", {
   expect_length(perRow, sum(genera %in% dupGenus))
   expect_length(unique(perRow), 1L)
 })
+
+test_that("amp_heatmap keeps the order of factor levels in the metadata (#169)", {
+  d <- small
+  d$metadata$Period <- factor(d$metadata$Period, levels = c("Winter", "Summer"))
+  d$metadata$Plant <- factor(d$metadata$Plant, levels = c("Aalborg West", "Aalborg East"))
+  h <- amp_heatmap(d, group_by = "Period", tax_show = 5)
+  expect_identical(levels(h$data$.Group), c("Winter", "Summer"))
+  t <- amp_heatmap(d, group_by = "Period", textmap = TRUE, tax_show = 5)
+  expect_identical(colnames(t), c("Winter", "Summer"))
+  h <- amp_heatmap(d, group_by = c("Plant", "Period"), tax_show = 5)
+  expect_identical(
+    levels(h$data$.Group),
+    c("Aalborg West Winter", "Aalborg West Summer", "Aalborg East Winter", "Aalborg East Summer")
+  )
+  h <- amp_heatmap(d, group_by = "Period", facet_by = "Plant", plot_values = TRUE, tax_show = 5)
+  expect_identical(levels(h$data$.Group), c("Winter", "Summer"))
+  expect_identical(levels(droplevels(h$data$Plant)), c("Aalborg West", "Aalborg East"))
+  expect_ggplot(h)
+})

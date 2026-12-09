@@ -342,3 +342,22 @@ test_that("read_remote_description reads lines", {
   expect_identical(read_remote_description(f), "Version: 1.0.0")
   expect_identical(is_interactive(), interactive())
 })
+
+test_that("plots keep the order of factor levels in the metadata (#169)", {
+  d <- small
+  d$metadata$Period <- factor(d$metadata$Period, levels = c("Winter", "Summer"))
+  d$metadata$Plant <- factor(d$metadata$Plant, levels = c("Aalborg West", "Aalborg East"))
+  b <- amp_boxplot(d, group_by = "Period")
+  expect_identical(levels(b$data$.Group), c("Winter", "Summer"))
+  b <- amp_boxplot(d, group_by = c("Plant", "Period"))
+  expect_identical(
+    levels(b$data$.Group),
+    c("Aalborg West Winter", "Aalborg West Summer", "Aalborg East Winter", "Aalborg East Summer")
+  )
+  r <- amp_rank_abundance(d, group_by = "Period")
+  expect_identical(levels(r$data$.Group), c("Winter", "Summer"))
+  withr::local_timezone("UTC")
+  skip_if_not_installed("lubridate")
+  t <- suppressWarnings(amp_timeseries(d, time_variable = "Date", group_by = "Plant", tax_show = 3))
+  expect_identical(levels(t$data$.Group), c("Aalborg West", "Aalborg East"))
+})

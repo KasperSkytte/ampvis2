@@ -102,12 +102,7 @@ amp_boxplot <- function(data,
     merge(
       data.frame(
         Sample = data$metadata[[1]],
-        .Group = apply(
-          data$metadata[, group_by, drop = FALSE],
-          1,
-          paste,
-          collapse = " "
-        )
+        .Group = groupFactor(data$metadata, group_by)
       ),
       by = "Sample"
     )

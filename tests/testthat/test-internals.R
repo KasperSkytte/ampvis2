@@ -394,3 +394,19 @@ test_that("amp_rename does not touch OTU names (#182)", {
   expect_false(anyNA(o$dspecies[, c("PC1", "PC2")]))
   expect_true(all(startsWith(o$dspecies$OTU, "g__OTU_")))
 })
+
+test_that("groupFactor combines variables and keeps factor level order", {
+  md <- data.frame(
+    a = factor(c("x", "y", "z", "x"), levels = c("z", "y", "x", "unused")),
+    b = c("B", "A", "B", "A"),
+    n = c(10, 2, 10, 2)
+  )
+  expect_identical(levels(groupFactor(md, "a")), c("z", "y", "x"))
+  expect_identical(levels(groupFactor(md, "b")), c("A", "B"))
+  expect_identical(levels(groupFactor(md, "n")), c("2", "10"))
+  g <- groupFactor(md, c("a", "b"))
+  expect_identical(as.character(g), c("x B", "y A", "z B", "x A"))
+  expect_identical(levels(g), c("z B", "y A", "x A", "x B"))
+  expect_identical(levels(groupFactor(md, c("b", "a"), sep = "; ")), c("A; y", "A; x", "B; z", "B; x"))
+  expect_identical(levels(groupFactor(data.table::as.data.table(md), "a")), c("z", "y", "x"))
+})

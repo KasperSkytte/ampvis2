@@ -135,10 +135,10 @@ amp_timeseries <- function(data,
   suppressWarnings(
     if (!is.null(group_by)) {
       if (length(group_by) > 1) {
-        grp <- data.frame(Sample = data$metadata[, 1], .Group = apply(data$metadata[, group_by], 1, paste, collapse = "; "))
+        grp <- data.frame(Sample = data$metadata[, 1], .Group = groupFactor(data$metadata, group_by, sep = "; "))
         oldGroup <- unique(cbind.data.frame(data$metadata[, group_by], .Group = grp$.Group))
       } else {
-        grp <- data.frame(Sample = data$metadata[, 1], .Group = data$metadata[, group_by])
+        grp <- data.frame(Sample = data$metadata[, 1], .Group = groupFactor(data$metadata, group_by))
       }
       abund3$.Group <- grp$.Group[match(abund3$Sample, grp$Sample)]
       abund5 <- abund3
