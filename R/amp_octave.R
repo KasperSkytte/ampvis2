@@ -94,10 +94,9 @@ amp_octave <- function(data,
 
   # max number threads to use, data.table only
   DTthreads <- data.table::getDTthreads()
-  if (is.numeric(num_threads)) {
-    if (num_threads > 0L) {
-      data.table::setDTthreads(threads = num_threads)
-    }
+  on.exit(data.table::setDTthreads(threads = DTthreads), add = TRUE)
+  if (is.numeric(num_threads) && isTRUE(num_threads > 0L)) {
+    data.table::setDTthreads(threads = num_threads)
   }
 
   # Aggregate OTUs to a specific taxonomic level
@@ -131,38 +130,19 @@ amp_octave <- function(data,
   # Count OTU's per group and tax level
   taxSums <- abundAggr[, .(taxSums = sum(Abundance)), by = .(Display, group)]
 
-  # Count the number of distinct axa per bin
-  # not at all concise, but it's by far the fastest
-  binSums <- data.table::melt(
-    id.vars = "group",
-    variable.name = "bin",
-    value.name = "nTaxa",
-    variable.factor = TRUE,
-    taxSums[, .(
-      `1` = sum(taxSums == 1),
-      `2` = sum(taxSums >= 2 & taxSums < 4),
-      `4` = sum(taxSums >= 4 & taxSums < 8),
-      `8` = sum(taxSums >= 8 & taxSums < 16),
-      `16` = sum(taxSums >= 16 & taxSums < 32),
-      `32` = sum(taxSums >= 32 & taxSums < 64),
-      `64` = sum(taxSums >= 64 & taxSums < 128),
-      `128` = sum(taxSums >= 128 & taxSums < 256),
-      `256` = sum(taxSums >= 256 & taxSums < 512),
-      `512` = sum(taxSums >= 512 & taxSums < 1024),
-      `1024` = sum(taxSums >= 1024 & taxSums < 2048),
-      `2048` = sum(taxSums >= 2048 & taxSums < 4096),
-      `4096` = sum(taxSums >= 4096 & taxSums < 8192),
-      `8192` = sum(taxSums >= 8192 & taxSums < 16384),
-      `16384` = sum(taxSums >= 16384 & taxSums < 32768),
-      `32768` = sum(taxSums >= 32768 & taxSums < 65536),
-      `65536` = sum(taxSums >= 65536 & taxSums < 131072),
-      `131072` = sum(taxSums >= 131072 & taxSums < 262144),
-      `262144` = sum(taxSums >= 262144 & taxSums < 524288),
-      `524288` = sum(taxSums >= 524288 & taxSums < 1048576)
-    ),
-    by = group
-    ]
-  )
+  # Count the number of distinct taxa per bin. Bins are octaves (powers of 2),
+  # i.e. [1], [2;4), [4;8) etc. Taxa with 0 reads are not counted
+  taxSums <- taxSums[taxSums >= 1]
+  taxSums[, bin := 2^floor(log2(taxSums))]
+  allBins <- 2^(0:max(19, max(log2(taxSums$bin))))
+  binSums <- taxSums[, .(nTaxa = .N), by = .(group, bin)]
+  # include empty bins for all groups
+  binSums <- binSums[
+    data.table::CJ(group = unique(taxSums$group), bin = allBins),
+    on = c("group", "bin")
+  ]
+  binSums[is.na(nTaxa), nTaxa := 0L]
+  binSums[, bin := factor(format(bin, scientific = FALSE, trim = TRUE), levels = format(allBins, scientific = FALSE, trim = TRUE))]
 
   # gogo plot, facet if group_by is not NULL
   plot <- ggplot(binSums, aes(bin, nTaxa)) +
@@ -181,9 +161,6 @@ amp_octave <- function(data,
         facet_wrap(~group, scales = scales)
       }
     }
-
-  # restore previous DTthreads setting
-  data.table::setDTthreads(threads = DTthreads)
 
   return(plot)
 }

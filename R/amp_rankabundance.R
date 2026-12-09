@@ -40,42 +40,55 @@ amp_rankabundance <- function(data,
     tax_levels = "OTU"
   )
 
-  # group up and summarise
-  d[, groupSum := sum(count), by = c("OTU", group_by)]
-  setorderv(d, c(group_by, "groupSum"), order = -1)
+  # summarise each OTU within each group, then rank them by abundance
+  d <- d[
+    ,
+    .(groupSum = sum(count), sd = stats::sd(count, na.rm = TRUE)),
+    by = c("OTU", group_by)
+  ]
+  data.table::setorderv(d, c(group_by, "groupSum", "OTU"), order = c(rep(1L, length(group_by)), -1L, 1L))
   d[, prop := groupSum / sum(groupSum) * 100, by = group_by]
   d[, cumProp := cumsum(prop), by = group_by]
-  d[, rank := as.integer(!duplicated(groupSum)), by = c("OTU", group_by)]
-  d[, rank := cumsum(rank), by = group_by]
-  d[, sd := sd(count, na.rm = TRUE), by = c("OTU", group_by)]
-  d <- d[, .SD[.N], by = c("OTU", group_by)]
+  d[, rank := seq_len(.N), by = group_by]
+  d[is.na(sd), sd := 0]
+  if (length(group_by) > 1L) {
+    d[, .Group := do.call(paste, c(.SD, sep = " ")), .SDcols = group_by]
+  } else {
+    d[, .Group := as.character(get(group_by))]
+  }
 
   # generate plot
   plot <- ggplot(
     d,
-    aes_string(
-      x = "rank",
-      y = "cumProp",
-      group = group_by,
-      color = group_by
+    aes(
+      x = .data[["rank"]],
+      y = .data[["cumProp"]],
+      group = .data[[".Group"]],
+      color = .data[[".Group"]]
     )
   ) +
-    geom_line(size = 1) +
-    ylim(0, 100) +
+    geom_line(linewidth = 1) +
+    coord_cartesian(ylim = c(0, 100)) +
     xlab("Rank abundance") +
     ylab("Cumulative read abundance (%)") +
+    labs(color = paste(group_by, collapse = " ")) +
     theme_classic() +
     {
       if (isTRUE(showSD)) {
         geom_ribbon(
-          aes_string(
-            ymin = "cumProp - sd",
-            ymax = "cumProp + sd",
-            fill = group_by
+          aes(
+            ymin = .data[["cumProp"]] - .data[["sd"]],
+            ymax = .data[["cumProp"]] + .data[["sd"]],
+            fill = .data[[".Group"]]
           ),
           alpha = 0.2,
-          size = 0
+          linewidth = 0
         )
+      }
+    } +
+    {
+      if (isTRUE(showSD)) {
+        labs(fill = paste(group_by, collapse = " "))
       }
     } +
     {

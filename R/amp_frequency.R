@@ -92,7 +92,7 @@ amp_frequency <- function(data,
 
   ## Add group information
   suppressWarnings(
-    if (group_by != "Sample") {
+    if (!identical(group_by, "Sample")) {
       grp <- data.frame(
         Sample = rownames(data$metadata),
         .Group = apply(data$metadata[, group_by, drop = FALSE], 1, paste, collapse = " ")
@@ -107,45 +107,38 @@ amp_frequency <- function(data,
     }
   )
 
-  ## Take the average to group level
+  ## Take the average to group level, one row per taxon and group
   abund3 <- data.table(abund2)[
     ,
-    Abundance := mean(Sum),
+    .(Abundance = mean(Sum)),
     by = list(Display, .Group)
-  ] %>%
-    setkey(Display, .Group) %>%
-    unique() %>%
-    filter(Abundance > 0) %>%
-    mutate(freq = 1)
+  ]
+  nGroups <- data.table::uniqueN(abund3$.Group)
+  abund3 <- abund3[Abundance > 0]
 
   ## Make a nice frequency plot
-  temp3 <- group_by(abund3, Display) %>%
-    summarise(Frequency = sum(freq), Total = sum(Sum)) %>%
-    mutate(Percent = Total / length(unique(abund3$.Group))) %>%
+  temp3 <- abund3[
+    ,
+    .(Frequency = .N, Total = sum(Abundance)),
+    by = Display
+  ][
+    ,
+    Percent := Total / nGroups
+  ] %>%
     as.data.frame()
 
   if (weight == T) {
     p <- ggplot(data = temp3, aes(x = Frequency, weight = Percent)) +
-      ylab("Read abundance (%)") +
-      xlab(paste("Frequency (Observed in N ", group_by, "s)", sep = ""))
-    if (max(temp3$Frequency) > 30) {
-      p <- p + geom_bar()
-    }
-    if (max(temp3$Frequency) <= 30) {
-      p <- p + geom_bar(binwidth = 1)
-    }
+      ylab(if (isTRUE(normalise)) "Read abundance (%)" else "Read counts") +
+      xlab(paste("Frequency (Observed in N ", paste(group_by, collapse = " "), "s)", sep = "")) +
+      geom_bar()
   }
 
   if (weight == F) {
     p <- ggplot(data = temp3, aes(x = Frequency)) +
-      ylab("Read counts") +
-      xlab(paste("Frequency (Observed in N ", group_by, "s)", sep = ""))
-    if (max(temp3$Frequency) > 30) {
-      p <- p + geom_bar()
-    }
-    if (max(temp3$Frequency) <= 30) {
-      p <- p + geom_bar(binwidth = 1)
-    }
+      ylab(if (tax_aggregate == "OTU") "Number of OTUs" else paste0("Number of taxa (", tax_aggregate, " level)")) +
+      xlab(paste("Frequency (Observed in N ", paste(group_by, collapse = " "), "s)", sep = "")) +
+      geom_bar()
   }
 
   p <- p +
