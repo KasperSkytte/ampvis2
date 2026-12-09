@@ -33,9 +33,9 @@
 #' @param round Number of digits to show with the values. (\emph{default:} \code{1})
 #' @param normalise (\emph{logical}) Transform the OTU read counts to be in percent per sample. (\emph{default:} \code{TRUE})
 #' @param textmap (\emph{logical}) Return a data frame to print as raw text instead of a ggplot2 object. (\emph{default:} \code{FALSE})
-#' @param plot_functions Return a 2-column grid plot instead, showing known functional information about the Genus-level OTUs next to the heatmap. By default, this functional information is retrieved directly from \url{midasfieldguide.org}. When using this feature, make sure that either \code{tax_aggregate} or \code{tax_add} is set to "Genus" and that Genus is the lowest level in either. (\emph{default:} \code{FALSE})
-#' @param function_data If \code{plot_functions} is set to \code{TRUE}: A data frame with functional information at Genus level. The first column must be the Genus names and any other column(s) can be any property or metabolic function of the individual Genera. If \code{NULL} then data will be retrieved directly from \url{midasfieldguide.org}. (\emph{default:} \code{NULL})
-#' @param functions If \code{plot_functions} is set to \code{TRUE}: A vector with the functions to be displayed (column names in the \code{functions_data} data frame). If data is succesfully retrieved from \url{midasfieldguide.org} then available functions can be listed with \code{colnames(.ampvis2_midasfg_function_data)}. (\emph{default:} \code{c("MiDAS","Filamentous", "AOB", "NOB", "PAO", "GAO")})
+#' @param plot_functions Return a 2-column grid plot instead, showing known functional information about the Genus-level OTUs next to the heatmap. By default, this functional information is retrieved directly from \url{https://midasfieldguide.org}. When using this feature, make sure that either \code{tax_aggregate} or \code{tax_add} is set to "Genus" and that Genus is the lowest level in either. (\emph{default:} \code{FALSE})
+#' @param function_data If \code{plot_functions} is set to \code{TRUE}: A data frame with functional information at Genus level. The first column must be the Genus names and any other column(s) can be any property or metabolic function of the individual Genera. If \code{NULL} then data will be retrieved directly from \url{https://midasfieldguide.org}. (\emph{default:} \code{NULL})
+#' @param functions If \code{plot_functions} is set to \code{TRUE}: A vector with the functions to be displayed (column names in the \code{functions_data} data frame). If data is succesfully retrieved from \url{https://midasfieldguide.org} then the available functions are the same as the columns of the included \code{\link{midasfunctions}} data set (except the first column). (\emph{default:} \code{c("MiDAS","Filamentous", "AOB", "NOB", "PAO", "GAO")})
 #' @param rel_widths If \code{plot_functions} is set to \code{TRUE}: A vector with the relative widths of the heatmap and function grid when \code{plot_functions = TRUE}. (\emph{default:} \code{c(0.75, 0.25)})
 #'
 #' @return A ggplot2 object, or a list of ggplot2 objects if \code{plot_functions = TRUE}. A data frame if \code{textmap = TRUE}.
@@ -129,7 +129,6 @@
 #' @importFrom RColorBrewer brewer.pal
 #' @importFrom scales squish
 #' @importFrom stats dist hclust median reformulate
-#' @importFrom rlang sym
 #'
 #' @author Kasper Skytte Andersen \email{ksa@@bio.aau.dk}
 #' @author Mads Albertsen \email{MadsAlbertsen85@@gmail.com}
@@ -183,19 +182,19 @@ amp_heatmap <- function(data,
     }
 
     # Retrieve the function data from MiDAS fieldguide if none is provided
-    # Only once per session, save in a hidden object .ampvis2_midasfg_function_data
+    # Only once per session, cache the data in the package environment .ampvis2_cache
     if (is.null(function_data)) {
-      if (!exists(".ampvis2_midasfg_function_data", envir = .GlobalEnv)) {
+      if (!exists("midasfg_function_data", envir = .ampvis2_cache, inherits = FALSE)) {
         function_data <- try(getMiDASFGData(), silent = TRUE)
         if (inherits(function_data, "try-error")) {
           warning("Can't reach the midasfieldguide.org API to download functional data just now. The reason can be issues with either the site or your internet connection. Using the data set \"midasfunctions\" instead, which is probably not up-to-date. You can also supply your own data frame by using the function_data argument.", call. = FALSE)
-          function_data <- midasfunctions
+          function_data <- ampvis2::midasfunctions
         } else {
           function_data <- extractFunctions(function_data)
         }
-        assign(".ampvis2_midasfg_function_data", function_data, envir = .GlobalEnv)
-      } else if (exists(".ampvis2_midasfg_function_data", envir = .GlobalEnv)) {
-        function_data <- get(".ampvis2_midasfg_function_data", envir = .GlobalEnv)
+        assign("midasfg_function_data", function_data, envir = .ampvis2_cache)
+      } else {
+        function_data <- get("midasfg_function_data", envir = .ampvis2_cache, inherits = FALSE)
       }
     }
 
@@ -274,7 +273,7 @@ amp_heatmap <- function(data,
   ## Sort by chosen measure (median/mean/sum etc)
   abund6 <- data.table(abund5)[, Abundance := match.fun(measure)(Sum), by = list(Display, .Group)] %>%
     setkey(Display, .Group) %>%
-    unique() %>%
+    unique(by = c("Display", ".Group")) %>%
     as.data.frame()
   TotalCounts <- group_by(abund6, Display) %>%
     summarise(Abundance = match.fun(measure)(Abundance)) %>%
@@ -288,15 +287,16 @@ amp_heatmap <- function(data,
       TotalCounts <- filter(abund6, Sample == sort_by) %>%
         arrange(desc(Abundance))
     } else if (!is.null(group_by)) {
-      if (any(sort_by %in% abund6$.Group) & any(sort_by %in% abund6$Sample)) {
+      if (any(sort_by %in% abund6$.Group) & any(sort_by %in% abund5$Sample)) {
         stop(paste0(sort_by, " is both found among samples and in the group_by variable (", group_by, "). Cannot sort by both a sample and a group."), call. = FALSE)
-      } else if (!any(sort_by %in% abund6$.Group) & any(sort_by %in% abund6$Sample)) {
-        TotalCounts <- filter(abund6, Sample == sort_by) %>%
+      } else if (!any(sort_by %in% abund6$.Group) & any(sort_by %in% abund5$Sample)) {
+        TotalCounts <- filter(abund5, Sample == sort_by) %>%
+          mutate(Abundance = Sum) %>%
           arrange(desc(Abundance))
-      } else if (any(sort_by %in% abund6$.Group) & !any(sort_by %in% abund6$Sample)) {
+      } else if (any(sort_by %in% abund6$.Group) & !any(sort_by %in% abund5$Sample)) {
         TotalCounts <- filter(abund6, .Group == sort_by) %>%
           arrange(desc(Abundance))
-      } else if (!any(sort_by %in% abund6$.Group) & !any(sort_by %in% abund6$Sample)) {
+      } else if (!any(sort_by %in% abund6$.Group) & !any(sort_by %in% abund5$Sample)) {
         stop("Can't find \"", sort_by, "\" among sample or group names", call. = FALSE)
       }
     }
@@ -325,8 +325,8 @@ amp_heatmap <- function(data,
       stop(paste0(normalise_by, " is not found among group names, cannot normalise"), call. = FALSE)
     }
     setDT(abund7)
-    normalise_by <- abund7[.Group == normalise_by, Abundance]
-    abund7[, Abundance := Abundance / normalise_by, by = .Group]
+    normalise_group <- normalise_by
+    abund7[, Abundance := Abundance / Abundance[.Group == normalise_group][1], by = Display]
     setDF(abund7)
   }
 
@@ -458,7 +458,7 @@ amp_heatmap <- function(data,
   ## Define the output
   if (!isTRUE(textmap)) {
     ## Make a heatmap style plot
-    heatmap <- ggplot(abund7, aes(x = !!sym(.Group), y = !!sym(Display), label = formatC("Abundance", format = "f", digits = 1))) +
+    heatmap <- ggplot(abund7, aes(x = .data[[".Group"]], y = .data[["Display"]], label = .data[["Abundance"]])) +
       geom_tile(aes(fill = Abundance), colour = "white", linewidth = 0.5) +
       theme(
         axis.text.y = element_text(size = 12, color = "black", vjust = 0.4),
@@ -521,9 +521,13 @@ amp_heatmap <- function(data,
     # Return a function grid next to the heatmap with known functions about the Genera
     if (isTRUE(plot_functions)) {
       # Retrieve the genus names from the plot
-      names <- data.frame(do.call("rbind", strsplit(levels(droplevels(heatmap$data$Display)), "; ", fixed = TRUE)))
-      names <- data.frame(Genus = names[, which(c(tax_add, tax_aggregate) == "Genus")])
-      names$Genus <- as.character(names$Genus)
+      names <- data.frame(
+        Genus = extractGenus(
+          levels(droplevels(heatmap$data$Display)),
+          union(tax_add, tax_aggregate)
+        ),
+        stringsAsFactors = FALSE
+      )
 
       # Merge the genus and function information
       nameFunc <- merge(
@@ -586,7 +590,7 @@ amp_heatmap <- function(data,
       spread(key = .Group, value = Abundance)
     if (isTRUE(plot_functions)) {
       textmap <- merge(cbind(textmap,
-        Genus = as.character(data.frame(do.call("rbind", strsplit(levels(droplevels(textmap$Display)), "; ", fixed = TRUE)))[, which(c(tax_add, tax_aggregate) == "Genus")])
+        Genus = extractGenus(as.character(textmap$Display), union(tax_add, tax_aggregate))
       ),
       function_data[, c("Genus", switch(isTRUE(plot_functions),
         functions
@@ -605,4 +609,23 @@ amp_heatmap <- function(data,
     )
     return(textmap)
   }
+}
+
+#' @title Extract the Genus from a taxonomy display string
+#' @description Used internally in \code{\link{amp_heatmap}} to match genera with functional information.
+#'
+#' @param display Character vector with taxonomy strings in the format generated by \code{\link{aggregate_abund}}, i.e. taxonomic levels separated by \code{"; "}.
+#' @param levels The taxonomic levels in \code{display}, in the same order.
+#'
+#' @return A character vector of the same length as \code{display}. \code{NA} where no genus could be found (fx \code{"Remaining taxa"}).
+#' @keywords internal
+extractGenus <- function(display, levels) {
+  genusIndex <- which(levels == "Genus")[1]
+  vapply(
+    strsplit(as.character(display), "; ", fixed = TRUE),
+    function(x) {
+      if (length(x) == length(levels)) x[[genusIndex]] else NA_character_
+    },
+    character(1)
+  )
 }
