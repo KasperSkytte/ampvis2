@@ -2,7 +2,7 @@ Package: ampvis2
 Type: Package
 Title: Tools for visualising amplicon data
 Description: ampvis2 is a small set of tools that allows effortless visualisation of amplicon data.
-Version: 2.8.11
+Version: 2.8.12
 Authors@R: c(
   person(
     c("Kasper", "Skytte"), "Andersen", 
@@ -49,7 +49,8 @@ Imports:
     ape,
     crayon,
     cli,
-    parallel
+    parallel,
+    rlang
 Remotes: 
     github::kasperskytte/biomformat
 Suggests: 
@@ -68,5 +69,5 @@ Suggests:
     doParallel,
     foreach,
     patchwork
-RoxygenNote: 7.3.1
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0

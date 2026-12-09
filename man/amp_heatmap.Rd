@@ -85,7 +85,7 @@ amp_heatmap(
 
 \item{sort_by}{Sorts the heatmap by the most abundant taxa in a specific sample or group of samples. Provide a sample name or a specific value of the group defined by the \code{"group_by"} argument, e.g. \code{"Treatment A"}.}
 
-\item{normalise_by}{A variable or a specific sample in the metadata to normalise the counts by.}
+\item{normalise_by}{A specific group or sample to normalise the counts by. It must be a value found among the unique values present in the metadata variable supplied to \code{group_by}.}
 
 \item{scale_by}{Scale the abundances by a variable in the metadata.}
 

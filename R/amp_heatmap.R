@@ -129,6 +129,7 @@
 #' @importFrom RColorBrewer brewer.pal
 #' @importFrom scales squish
 #' @importFrom stats dist hclust median reformulate
+#' @importFrom rlang sym
 #'
 #' @author Kasper Skytte Andersen \email{ksa@@bio.aau.dk}
 #' @author Mads Albertsen \email{MadsAlbertsen85@@gmail.com}
@@ -457,8 +458,8 @@ amp_heatmap <- function(data,
   ## Define the output
   if (!isTRUE(textmap)) {
     ## Make a heatmap style plot
-    heatmap <- ggplot(abund7, aes_string(x = ".Group", y = "Display", label = formatC("Abundance", format = "f", digits = 1))) +
-      geom_tile(aes(fill = Abundance), colour = "white", size = 0.5) +
+    heatmap <- ggplot(abund7, aes(x = !!sym(.Group), y = !!sym(Display), label = formatC("Abundance", format = "f", digits = 1))) +
+      geom_tile(aes(fill = Abundance), colour = "white", linewidth = 0.5) +
       theme(
         axis.text.y = element_text(size = 12, color = "black", vjust = 0.4),
         axis.text.x = element_text(size = 10, color = "black", vjust = 0.5, angle = 90, hjust = 1),
