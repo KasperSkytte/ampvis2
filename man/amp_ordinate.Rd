@@ -120,7 +120,7 @@ Default is \code{bray}.}
 
 \item{species_plot}{(\emph{logical}) Plot species points or not. (\emph{default:} \code{FALSE})}
 
-\item{species_nlabels}{Number of the most extreme species labels to plot (ordered by the sum of the numerical values of the x,y coordinates. Only makes sense with PCA/RDA).}
+\item{species_nlabels}{Number of species labels to plot. For nMDS the most abundant species are labelled, otherwise the species furthest from the origin (largest sum of the squared x,y coordinates), which mostly makes sense with PCA/RDA.}
 
 \item{species_label_taxonomy}{Taxonomic level by which to label the species points. (\emph{default:} \code{"Genus"})}
 

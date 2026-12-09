@@ -47,7 +47,7 @@
 #' @param species_plot (\emph{logical}) Plot species points or not. (\emph{default:} \code{FALSE})
 #' @param species_shape The shape of the species points, fx \code{1} for hollow circles or \code{20} for dots. (\emph{default:} \code{20})
 #' @param species_point_size Size of the species points. (\emph{default:} \code{2})
-#' @param species_nlabels Number of the most extreme species labels to plot (ordered by the sum of the numerical values of the x,y coordinates. Only makes sense with PCA/RDA).
+#' @param species_nlabels Number of species labels to plot. For nMDS the most abundant species are labelled, otherwise the species furthest from the origin (largest sum of the squared x,y coordinates), which mostly makes sense with PCA/RDA.
 #' @param species_label_taxonomy Taxonomic level by which to label the species points. (\emph{default:} \code{"Genus"})
 #' @param species_label_size Size of the species text labels. (\emph{default:} \code{3})
 #' @param species_label_color Color of the species text labels. (\emph{default:} \code{"grey10"})
@@ -246,6 +246,12 @@ amp_ordinate <- function(data,
   # Samples are observations, OTU's are variables
   data$abund <- t(data$abund)
 
+  # mean relative abundance of each OTU before any transformation, used to
+  # choose which species to label in nMDS
+  if (type == "nmds" && !inherits(data$abund, "dist")) {
+    otuAbundance <- colMeans(data$abund / pmax(rowSums(data$abund), .Machine$double.eps))
+  }
+
   ##### Data transformation with decostand()  #####
   if (!transform == "none" & transform != "sqrt") {
     data$abund <- vegan::decostand(data$abund, method = transform)
@@ -373,7 +379,12 @@ amp_ordinate <- function(data,
         stop("Speciesscores are not available.", call. = FALSE)
       }
     } else {
-      speciesscores <- vegan::scores(model, display = "species", choices = c(x_axis, y_axis))
+      # metaMDS() expands the weighted average species scores, which places
+      # species far outside the samples. Use the plain abundance weighted
+      # averages of the sample scores instead, i.e. the center of the samples
+      # in which each species is found
+      speciesscores <- vegan::wascores(sitescores, data$abund, expand = FALSE)
+      speciesscores <- speciesscores[colSums(data$abund) > 0, , drop = FALSE]
     }
   } else if (type == "mmds" | type == "pcoa") {
     # Calculate distance matrix
@@ -497,7 +508,15 @@ amp_ordinate <- function(data,
   if (length(speciesscores) > 1) {
     dspecies <- merge(data.frame(speciesscores, OTU = rownames(speciesscores)), data$tax, by.x = "OTU")
     dspecies$dist <- dspecies[, x_axis_name]^2 + dspecies[, y_axis_name]^2
-    dspecies <- dplyr::arrange(dspecies, desc(dist))
+    if (type == "nmds") {
+      # species scores in nMDS are weighted averages, not loadings, so the
+      # distance from the origin mostly reflects how rare a species is.
+      # Label the most abundant species instead
+      dspecies$abundance <- otuAbundance[dspecies$OTU]
+      dspecies <- dspecies[order(-dspecies$abundance, dspecies$OTU), , drop = FALSE]
+    } else {
+      dspecies <- dplyr::arrange(dspecies, desc(dist))
+    }
     rownames(dspecies) <- dspecies$OTU
     if (species_rescale == TRUE) {
       maxx <- max(abs(dsites[, x_axis_name])) / max(abs(dspecies[, x_axis_name]))

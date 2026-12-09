@@ -234,3 +234,20 @@ test_that("amp_ordinate screeplot shows at most 10 constrained and 10 unconstrai
   expect_ggplot(res$screeplot)
   expect_identical(nrow(res$screeplot$data), 20L)
 })
+
+test_that("nMDS species scores are within the samples and the most abundant are labelled (#184)", {
+  set.seed(1)
+  res <- suppressMessages(amp_ordinate(small, type = "nmds", distmeasure = "bray", filter_species = 0, species_plot = TRUE, species_nlabels = 10, detailed_output = TRUE))
+  expect_ggplot(res$plot)
+  for (axis in c("NMDS1", "NMDS2")) {
+    expect_true(all(res$dspecies[[axis]] >= min(res$dsites[[axis]]) - 1e-8))
+    expect_true(all(res$dspecies[[axis]] <= max(res$dsites[[axis]]) + 1e-8))
+  }
+  # mean relative abundance
+  totals <- rowMeans(sweep(small$abund, 2, colSums(small$abund), "/"))
+  totals <- totals[totals > 0]
+  expect_setequal(res$dspecies$OTU, names(totals))
+  expect_identical(utils::head(res$dspecies$OTU, 10), names(sort(totals, decreasing = TRUE))[1:10])
+  labels <- ggplot2::ggplot_build(res$plot)$data
+  expect_true(any(vapply(labels, nrow, integer(1)) == 10L))
+})
