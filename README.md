@@ -2,6 +2,8 @@
 
 [![R-CMD-check](https://github.com/kasperskytte/ampvis2/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/kasperskytte/ampvis2/actions/workflows/R-CMD-check.yaml)
 
+[![test-coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kasperskytte/ampvis2/badges/coverage.json)](https://github.com/kasperskytte/ampvis2/actions/workflows/test-coverage.yaml)
+
 [![install with bioconda](https://img.shields.io/badge/install%20with-bioconda-brightgreen.svg?style=flat)](http://bioconda.github.io/recipes/r-ampvis2/README.html)
 
 <!-- badges: end -->

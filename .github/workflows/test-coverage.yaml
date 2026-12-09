@@ -1,0 +1,103 @@
+# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
+# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+#
+# Calculates test coverage with covr and, on pushes to main, publishes a
+# shields.io endpoint file (coverage.json) to the "badges" branch, which is
+# used for the coverage badge in README.md. No third-party service is needed.
+on:
+  push:
+    branches: [main, master, development]
+  pull_request:
+    branches: [main, master, development]
+  workflow_dispatch:
+
+name: test-coverage
+
+permissions: read-all
+
+jobs:
+  test-coverage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::covr, any::jsonlite
+          needs: coverage
+
+      - name: Test coverage
+        run: |
+          cov <- covr::package_coverage(
+            quiet = FALSE,
+            clean = FALSE,
+            install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
+          )
+          print(cov)
+          pct <- covr::percent_coverage(cov)
+          color <- if (pct >= 90) {
+            "brightgreen"
+          } else if (pct >= 75) {
+            "green"
+          } else if (pct >= 60) {
+            "yellowgreen"
+          } else if (pct >= 40) {
+            "yellow"
+          } else {
+            "red"
+          }
+          badge_dir <- file.path(Sys.getenv("RUNNER_TEMP"), "badges")
+          dir.create(badge_dir, showWarnings = FALSE)
+          jsonlite::write_json(
+            list(
+              schemaVersion = 1L,
+              label = "coverage",
+              message = sprintf("%.1f%%", pct),
+              color = color
+            ),
+            file.path(badge_dir, "coverage.json"),
+            auto_unbox = TRUE
+          )
+          cat(
+            sprintf("## Test coverage: %.2f%%\n", pct),
+            file = Sys.getenv("GITHUB_STEP_SUMMARY"),
+            append = TRUE
+          )
+        shell: Rscript {0}
+
+      - name: Show testthat output
+        if: always()
+        run: |
+          ## --------------------------------------------------------------------
+          find '${{ runner.temp }}/package' -name 'testthat.Rout*' -exec cat '{}' \; || true
+        shell: bash
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-test-failures
+          path: ${{ runner.temp }}/package
+
+      - name: Publish coverage badge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "${RUNNER_TEMP}/badges"
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit -q -m "Update coverage badge (${GITHUB_SHA::7})"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
+        shell: bash
