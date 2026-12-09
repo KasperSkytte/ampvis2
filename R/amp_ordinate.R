@@ -113,7 +113,6 @@
 #' @importFrom purrr imap
 #' @importFrom tidyr unite
 #' @importFrom grDevices chull
-#' @importFrom rlang sym
 #'
 #' @export
 #'
@@ -234,6 +233,10 @@ amp_ordinate <- function(data,
   type <- tolower(type)
   transform <- tolower(transform)
   distmeasure <- tolower(distmeasure)
+  # fx "altGower" is case sensitive in vegan::vegdist()
+  if (identical(distmeasure, "altgower")) {
+    distmeasure <- "altGower"
+  }
 
   validTypes <- c("pca", "rda", "nmds", "mmds", "pcoa", "ca", "cca", "dca")
   if (!type %in% validTypes) {
@@ -510,37 +513,37 @@ amp_ordinate <- function(data,
   if (is.null(sample_color_by) && is.null(sample_shape_by)) {
     plot <- ggplot(
       dsites,
-      aes_string(
-        x = x_axis_name,
-        y = y_axis_name
+      aes(
+        x = .data[[x_axis_name]],
+        y = .data[[y_axis_name]]
       )
     )
   } else if (!is.null(sample_color_by) && is.null(sample_shape_by)) {
     plot <- ggplot(
       dsites,
-      aes_string(
-        x = x_axis_name,
-        y = y_axis_name,
-        color = sample_color_by
+      aes(
+        x = .data[[x_axis_name]],
+        y = .data[[y_axis_name]],
+        color = .data[[sample_color_by]]
       )
     )
   } else if (is.null(sample_color_by) && !is.null(sample_shape_by)) {
     plot <- ggplot(
       dsites,
-      aes_string(
-        x = x_axis_name,
-        y = y_axis_name,
-        shape = sample_shape_by
+      aes(
+        x = .data[[x_axis_name]],
+        y = .data[[y_axis_name]],
+        shape = .data[[sample_shape_by]]
       )
     )
   } else if (!is.null(sample_color_by) && !is.null(sample_shape_by)) {
     plot <- ggplot(
       dsites,
-      aes_string(
-        x = x_axis_name,
-        y = y_axis_name,
-        color = sample_color_by,
-        shape = sample_shape_by
+      aes(
+        x = .data[[x_axis_name]],
+        y = .data[[y_axis_name]],
+        color = .data[[sample_color_by]],
+        shape = .data[[sample_shape_by]]
       )
     )
   }
@@ -559,7 +562,7 @@ amp_ordinate <- function(data,
           df[chull(df[, x_axis_name], df[, y_axis_name]), ]
         })
       hulls <- do.call(rbind, splitData)
-      plot <- plot + geom_polygon(data = hulls, aes_string(fill = sample_color_by, group = sample_color_by), alpha = 0.2 * opacity)
+      plot <- plot + geom_polygon(data = hulls, aes(fill = .data[[sample_color_by]], group = .data[[sample_color_by]]), alpha = 0.2 * opacity)
     } else if (!is.logical(sample_colorframe) & !is.null(sample_colorframe)) {
       plot$data$colorframeGroup <- paste(plot$data[, sample_color_by], plot$data[, sample_colorframe]) %>% as.factor()
       splitData <- base::split(plot$data, plot$data$colorframeGroup) %>%
@@ -567,7 +570,7 @@ amp_ordinate <- function(data,
           df[chull(df[, x_axis_name], df[, y_axis_name]), ]
         })
       hulls <- do.call(rbind, splitData)
-      plot <- plot + geom_polygon(data = hulls, aes_string(fill = sample_color_by, group = "colorframeGroup"), alpha = 0.2 * opacity)
+      plot <- plot + geom_polygon(data = hulls, aes(fill = .data[[sample_color_by]], group = .data[["colorframeGroup"]]), alpha = 0.2 * opacity)
     }
   }
   
@@ -608,11 +611,11 @@ amp_ordinate <- function(data,
       geom_segment(
         data = spider_df,
         aes(
-          x = !!sym(x_axis_name),
-          y = !!sym(y_axis_name),
-          xend = cx,
-          yend = cy,
-          colour = !!sym(spider_group)
+          x = .data[[x_axis_name]],
+          y = .data[[y_axis_name]],
+          xend = .data[["cx"]],
+          yend = .data[["cy"]],
+          colour = .data[[spider_group]]
         ),
         alpha = 0.5 * opacity,
         linewidth = 0.4,
@@ -626,7 +629,7 @@ amp_ordinate <- function(data,
       sample_plotly <- colnames(data$metadata)
     }
     data_plotly <- apply(
-      data$metadata[, sample_plotly, drop = FALSE],
+      dsites[, sample_plotly, drop = FALSE],
       1,
       function(x) {
         paste0(paste0(names(x), ": "), x, collapse = "<br>")
@@ -674,17 +677,16 @@ amp_ordinate <- function(data,
         purrr::imap(~ paste(.y, .x, sep = ": ")) %>%
         as.data.frame() %>%
         tidyr::unite("test", sep = "<br>") %>%
-        unlist(use.names = FALSE) %>%
-        unique()
+        unlist(use.names = FALSE)
       plot <- plot +
-        geom_point(
+        suppressWarnings(geom_point(
           data = dspecies,
           color = "darkgrey",
           shape = species_shape,
           size = species_point_size - 1,
           alpha = opacity,
           aes(text = data_plotly)
-        )
+        ))
     } else {
       plot <- plot +
         geom_point(
@@ -715,10 +717,10 @@ amp_ordinate <- function(data,
     if (isTRUE(repel_labels)) {
       plot <- plot + ggrepel::geom_text_repel(
         data = temp3,
-        aes_string(
-          x = "cx",
-          y = "cy",
-          label = sample_colorframe_label
+        aes(
+          x = .data[["cx"]],
+          y = .data[["cy"]],
+          label = .data[[sample_colorframe_label]]
         ),
         size = sample_colorframe_label_size,
         color = "black",
@@ -727,10 +729,10 @@ amp_ordinate <- function(data,
     } else {
       plot <- plot + geom_text(
         data = temp3,
-        aes_string(
-          x = "cx",
-          y = "cy",
-          label = sample_colorframe_label
+        aes(
+          x = .data[["cx"]],
+          y = .data[["cy"]],
+          label = .data[[sample_colorframe_label]]
         ),
         size = sample_colorframe_label_size,
         color = "black",
@@ -745,25 +747,28 @@ amp_ordinate <- function(data,
     if (is.null(sample_trajectory_group)) {
       plot <- plot + geom_path(data = traj)
     } else if (!is.null(sample_trajectory_group)) {
-      plot <- plot + geom_path(data = traj, aes_string(group = sample_trajectory_group))
+      plot <- plot + geom_path(data = traj, aes(group = .data[[sample_trajectory_group]]))
     }
   }
 
   ##### Sample point labels  #####
   if (!is.null(sample_label_by)) {
     if (repel_labels == T) {
-      plot <- plot + ggrepel::geom_text_repel(aes_string(label = sample_label_by), size = sample_label_size, color = "grey40", segment.color = sample_label_segment_color)
+      plot <- plot + ggrepel::geom_text_repel(aes(label = .data[[sample_label_by]]), size = sample_label_size, color = "grey40", segment.color = sample_label_segment_color)
     } else {
-      plot <- plot + geom_text(aes_string(label = sample_label_by), size = sample_label_size, color = "grey40", segment.color = sample_label_segment_color)
+      plot <- plot + geom_text(aes(label = .data[[sample_label_by]]), size = sample_label_size, color = "grey40")
     }
   }
 
   ##### Plot species labels  #####
   if (species_nlabels > 0) {
+    if (is.null(dspecies)) {
+      stop("Speciesscores are not available, cannot label species.", call. = FALSE)
+    }
     if (repel_labels == T) {
-      plot <- plot + ggrepel::geom_text_repel(data = dspecies[1:species_nlabels, ], aes_string(x = x_axis_name, y = y_axis_name, label = species_label_taxonomy), colour = species_label_color, size = species_label_size, fontface = 4, inherit.aes = FALSE)
+      plot <- plot + ggrepel::geom_text_repel(data = utils::head(dspecies, species_nlabels), aes(x = .data[[x_axis_name]], y = .data[[y_axis_name]], label = .data[[species_label_taxonomy]]), colour = species_label_color, size = species_label_size, fontface = 4, inherit.aes = FALSE)
     } else {
-      plot <- plot + geom_text(data = dspecies[1:species_nlabels, ], aes_string(x = x_axis_name, y = y_axis_name, label = species_label_taxonomy), colour = species_label_color, size = species_label_size, fontface = 4, inherit.aes = FALSE)
+      plot <- plot + geom_text(data = utils::head(dspecies, species_nlabels), aes(x = .data[[x_axis_name]], y = .data[[y_axis_name]], label = .data[[species_label_taxonomy]]), colour = species_label_color, size = species_label_size, fontface = 4, inherit.aes = FALSE)
     }
   }
 
@@ -782,9 +787,9 @@ amp_ordinate <- function(data,
     ) %>% subset(pval <= envfit_signif_level)
     if (nrow(evf_factor_data) > 0 & envfit_show == TRUE) {
       if (repel_labels == T) {
-        plot <- plot + ggrepel::geom_text_repel(data = evf_factor_data, aes_string(x = x_axis_name, y = y_axis_name, label = "Name"), colour = envfit_textcolor, inherit.aes = FALSE, size = envfit_textsize, fontface = "bold")
+        plot <- plot + ggrepel::geom_text_repel(data = evf_factor_data, aes(x = .data[[x_axis_name]], y = .data[[y_axis_name]], label = .data[["Name"]]), colour = envfit_textcolor, inherit.aes = FALSE, size = envfit_textsize, fontface = "bold")
       } else {
-        plot <- plot + geom_text(data = evf_factor_data, aes_string(x = x_axis_name, y = y_axis_name, label = "Name"), colour = envfit_textcolor, inherit.aes = FALSE, size = envfit_textsize, fontface = "bold")
+        plot <- plot + geom_text(data = evf_factor_data, aes(x = .data[[x_axis_name]], y = .data[[y_axis_name]], label = .data[["Name"]]), colour = envfit_textcolor, inherit.aes = FALSE, size = envfit_textsize, fontface = "bold")
       }
     }
     if (nrow(evf_factor_data) == 0) {
@@ -809,23 +814,23 @@ amp_ordinate <- function(data,
     if (nrow(evf_numeric_data) > 0 & envfit_show == TRUE) {
       plot <- plot + geom_segment(
         data = evf_numeric_data,
-        aes_string(
+        aes(
           x = 0,
-          xend = x_axis_name,
+          xend = .data[[x_axis_name]],
           y = 0,
-          yend = y_axis_name
+          yend = .data[[y_axis_name]]
         ),
         arrow = arrow(length = unit(3, "mm")),
         colour = envfit_arrowcolor,
-        size = 1,
+        linewidth = 1,
         inherit.aes = FALSE
       ) +
         geom_text(
           data = evf_numeric_data,
-          aes_string(
-            x = x_axis_name,
-            y = y_axis_name,
-            label = "Name"
+          aes(
+            x = .data[[x_axis_name]],
+            y = .data[[y_axis_name]],
+            label = .data[["Name"]]
           ),
           colour = envfit_textcolor,
           inherit.aes = FALSE,
@@ -855,7 +860,7 @@ amp_ordinate <- function(data,
       "pcoa" = "Principal Coordinates Analysis (PCoA)",
       "mmds" = "metric Multidimensional Scaling (aka Principal Coordinates Analysis, PCoA)"
     ),
-    if (any(type %in% c("nmds", "mmds", "pcoa", "dca"))) {
+    if (any(type %in% c("nmds", "mmds", "pcoa"))) {
       paste0(
         " based on the ",
         switch(distmeasure,
@@ -878,11 +883,14 @@ amp_ordinate <- function(data,
           "mahalanobis" = "Mahalanobis distance measure (Mahalanobis, 1936)",
           "unifrac" = "Unweighted UniFrac distance measure (Lozupone & Knight, 2005)",
           "wunifrac" = "Weighted UniFrac distance measure (Lozupone & Knight, 2005)",
-          "none" = " using no distance measure"
+          "jsd" = "Jensen-Shannon Divergence (JSD) distance measure",
+          "none" = "distance matrix provided by the user",
+          paste0(distmeasure, " distance measure")
         )
       )
     },
-    " of ", ncol(data$abund), " samples and ", nrow(data$abund), " OTUs",
+    " of ", nrow(dsites), " samples",
+    if (!inherits(data$abund, "dist")) paste0(" and ", ncol(data$abund), " OTUs"),
     if (any(type %in% c("cca", "rda"))) {
       paste0(
         " constrained to the ",
@@ -954,7 +962,7 @@ amp_ordinate <- function(data,
   )
 
   refs2print <- integer()
-  if (any(type %in% c("nmds", "mmds", "pcoa", "dca"))) {
+  if (any(type %in% c("nmds", "mmds", "pcoa"))) {
     refs2print %<>% append(switch(distmeasure,
       "manhattan" = NULL,
       "euclidean" = NULL,
@@ -975,7 +983,7 @@ amp_ordinate <- function(data,
       "mahalanobis" = 12L,
       "wunifrac" = 19L,
       "unifrac" = 19L,
-      "none" = NULL
+      NULL
     ))
   }
   if (any(transform %in% c("hellinger", "chi.square", "log", "freq", "frequency"))) {
