@@ -374,3 +374,23 @@ test_that("getMiDASFGData reads from the MiDAS field guide API", {
   local_mocked_bindings(read_json = function(path, ...) list(url = path), .package = "jsonlite")
   expect_match(getMiDASFGData()$url, "midasfieldguide.org/api")
 })
+
+test_that("amp_rename does not touch OTU names (#182)", {
+  d <- small
+  newnames <- paste0("g__", rownames(d$abund))
+  rownames(d$abund) <- newnames
+  rownames(d$tax) <- newnames
+  d$tax$OTU <- newnames
+  d$tree <- NULL
+  d$refseq <- NULL
+  r <- amp_rename(d)
+  expect_identical(r$tax$OTU, newnames)
+  expect_identical(rownames(r$tax), newnames)
+  # prefixes are still removed from the taxonomy
+  expect_false(any(grepl("^g__", d$tax$Genus) & grepl("^g__", r$tax$Genus)))
+  h <- amp_heatmap(d, tax_aggregate = "OTU", tax_show = 3, textmap = TRUE)
+  expect_true(all(startsWith(rownames(h), "g__OTU_")))
+  o <- suppressMessages(amp_ordinate(d, filter_species = 0.5, species_plot = TRUE, detailed_output = TRUE))
+  expect_false(anyNA(o$dspecies[, c("PC1", "PC2")]))
+  expect_true(all(startsWith(o$dspecies$OTU, "g__OTU_")))
+})

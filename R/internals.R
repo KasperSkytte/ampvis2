@@ -84,8 +84,10 @@ amp_rename <- function(
     }
   }
 
-  ## Remove QIIME taxonomy format prefixes across all levels
-  tax[] <- lapply(tax, gsub, pattern = "^[dkpcofgs]_+", replacement = "")
+  ## Remove QIIME taxonomy format prefixes across all levels, but leave the OTU
+  ## names untouched, they must match the rownames of the abundance table
+  taxLevels <- setdiff(colnames(tax), "OTU")
+  tax[taxLevels] <- lapply(tax[taxLevels], gsub, pattern = "^[dkpcofgs]_+", replacement = "")
 
   ## Check if there is a species level otherwise add it for consistency
   if (is.null(tax$Species)) {
