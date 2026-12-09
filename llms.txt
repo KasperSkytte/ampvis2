@@ -1,0 +1,154 @@
+# Tools for visualising amplicon data
+
+[![test-coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kasperskytte/ampvis2/badges/coverage.json)](https://github.com/kasperskytte/ampvis2/actions/workflows/test-coverage.yaml)
+
+[![install with
+bioconda](https://img.shields.io/badge/install%20with-bioconda-brightgreen.svg?style=flat)](http://bioconda.github.io/recipes/r-ampvis2/README.md)
+
+ampvis2 is an R-package to conveniently visualise and analyse 16S rRNA
+amplicon data in different ways.
+
+## Installing ampvis2
+
+First, install [R (3.5.x or later)](https://mirrors.dotsrc.org/cran/)
+and
+[RStudio](https://www.rstudio.com/products/rstudio/download/#download).
+Windows users should also install
+[RTools](https://mirrors.dotsrc.org/cran/bin/windows/Rtools/). Then open
+RStudio as administrator (!) and run the commands below to install
+ampvis2 from the console:
+
+``` r
+
+install.packages("remotes")
+remotes::install_github("kasperskytte/ampvis2", Ncpus = 4)
+```
+
+You can also [install ampvis2 into a conda
+environment](http://bioconda.github.io/recipes/r-ampvis2/README.md) from
+the [bioconda channel](https://bioconda.github.io/index.html), or use
+the Docker container:
+
+    docker pull quay.io/biocontainers/r-ampvis2:<tag>
+
+## Get started
+
+For a quick guide on how to use ampvis2 go to the [Get
+Started](https://kasperskytte.github.io/ampvis2/articles/ampvis2.html)
+page. Detailed documentation of all ampvis2 functions can be found at
+the
+[Functions](https://kasperskytte.github.io/ampvis2/reference/index.html)
+page.
+
+## Shiny app
+
+An interactive Shiny app with some of the basic functionality of ampvis2
+can be found at: <https://kasperskytte.shinyapps.io/shinyampvis>
+
+# Package index
+
+## Data and filtering
+
+Functions for loading, exporting and subsetting the data.
+
+- [`amp_load()`](https://kasperskytte.github.io/ampvis2/reference/amp_load.md)
+  : Load data for ampvis2 functions
+- [`amp_filter_samples()`](https://kasperskytte.github.io/ampvis2/reference/amp_filter_samples.md)
+  [`amp_subset_samples()`](https://kasperskytte.github.io/ampvis2/reference/amp_filter_samples.md)
+  : Subset ampvis2 objects based on sample metadata
+- [`amp_filter_taxa()`](https://kasperskytte.github.io/ampvis2/reference/amp_filter_taxa.md)
+  [`amp_subset_taxa()`](https://kasperskytte.github.io/ampvis2/reference/amp_filter_taxa.md)
+  : Subset ampvis2 objects based on taxonomy
+- [`amp_merge_replicates()`](https://kasperskytte.github.io/ampvis2/reference/amp_merge_replicates.md)
+  [`amp_mergereplicates()`](https://kasperskytte.github.io/ampvis2/reference/amp_merge_replicates.md)
+  : Merge replicate samples
+- [`amp_merge_ampvis2()`](https://kasperskytte.github.io/ampvis2/reference/amp_merge_ampvis2.md)
+  : Merge ampvis2 object(s)
+- [`amp_import_biom()`](https://kasperskytte.github.io/ampvis2/reference/amp_import_biom.md)
+  : (Defunct) Import OTU table from BIOM file
+- [`amp_import_usearch()`](https://kasperskytte.github.io/ampvis2/reference/amp_import_usearch.md)
+  : (Defunct) Import OTU table from USEARCH pipelines
+- [`amp_export_fasta()`](https://kasperskytte.github.io/ampvis2/reference/amp_export_fasta.md)
+  : Export raw DNA sequences
+- [`amp_export_otutable()`](https://kasperskytte.github.io/ampvis2/reference/amp_export_otutable.md)
+  : Export OTU-table
+- [`amp_export_long()`](https://kasperskytte.github.io/ampvis2/reference/amp_export_long.md)
+  : Transform ampvis2 objects into a long-format data frame
+
+## Summary functions
+
+- [`amp_alphadiv()`](https://kasperskytte.github.io/ampvis2/reference/amp_alphadiv.md)
+  [`amp_alpha_diversity()`](https://kasperskytte.github.io/ampvis2/reference/amp_alphadiv.md)
+  : Alpha-diversity analysis
+
+## Plotting functions
+
+Functions for visualising amplicon data.
+
+- [`amp_rarecurve()`](https://kasperskytte.github.io/ampvis2/reference/amp_rarecurve.md)
+  [`amp_rarefaction_curve()`](https://kasperskytte.github.io/ampvis2/reference/amp_rarecurve.md)
+  : Rarefaction curve
+- [`amp_octave()`](https://kasperskytte.github.io/ampvis2/reference/amp_octave.md)
+  : Octave plot
+- [`amp_boxplot()`](https://kasperskytte.github.io/ampvis2/reference/amp_boxplot.md)
+  : Boxplot
+- [`amp_heatmap()`](https://kasperskytte.github.io/ampvis2/reference/amp_heatmap.md)
+  : Heatmap
+- [`amp_ordinate()`](https://kasperskytte.github.io/ampvis2/reference/amp_ordinate.md)
+  : Ordination plot
+- [`amp_timeseries()`](https://kasperskytte.github.io/ampvis2/reference/amp_timeseries.md)
+  [`amp_time_series()`](https://kasperskytte.github.io/ampvis2/reference/amp_timeseries.md)
+  : Abundance timeseries
+- [`amp_venn()`](https://kasperskytte.github.io/ampvis2/reference/amp_venn.md)
+  : Venn diagram of core OTUs
+- [`amp_core()`](https://kasperskytte.github.io/ampvis2/reference/amp_core.md)
+  : Grouped core community analysis
+- [`amp_frequency()`](https://kasperskytte.github.io/ampvis2/reference/amp_frequency.md)
+  : Frequency plot
+- [`amp_otu_network()`](https://kasperskytte.github.io/ampvis2/reference/amp_otu_network.md)
+  : Network plot
+- [`amp_rankabundance()`](https://kasperskytte.github.io/ampvis2/reference/amp_rankabundance.md)
+  [`amp_rank_abundance()`](https://kasperskytte.github.io/ampvis2/reference/amp_rankabundance.md)
+  : Rank abundance plot
+
+## Utility functions
+
+Various utility functions that are also used internally in several
+ampvis2 functions, but may also be useful in other custom scenarios.
+
+- [`amp_rarefy()`](https://kasperskytte.github.io/ampvis2/reference/amp_rarefy.md)
+  : Rarefy ampvis2 object
+- [`normaliseTo100()`](https://kasperskytte.github.io/ampvis2/reference/normaliseTo100.md)
+  : Normalise read counts to 100, i.e. in percent relative abundance per
+  sample
+- [`filter_otus()`](https://kasperskytte.github.io/ampvis2/reference/filter_otus.md)
+  [`filter_species()`](https://kasperskytte.github.io/ampvis2/reference/filter_otus.md)
+  : Filter OTUs by a threshold in percent
+- [`aggregate_abund()`](https://kasperskytte.github.io/ampvis2/reference/aggregate_abund.md)
+  : Aggregate OTUs to a specific taxonomic level
+- [`matchOTUs()`](https://kasperskytte.github.io/ampvis2/reference/matchOTUs.md)
+  : Rename OTUs by exact sequence matches from a FASTA file
+
+## Data sets
+
+- [`MiDAS`](https://kasperskytte.github.io/ampvis2/reference/MiDAS.md) :
+  MiDAS example data
+- [`AalborgWWTPs`](https://kasperskytte.github.io/ampvis2/reference/AalborgWWTPs.md)
+  : A subset of the MiDAS example data
+- [`example_metadata`](https://kasperskytte.github.io/ampvis2/reference/example_metadata.md)
+  : A minimal example of sample metadata
+- [`example_otutable`](https://kasperskytte.github.io/ampvis2/reference/example_otutable.md)
+  : A minimal example of an OTU-table
+- [`example_taxonomy`](https://kasperskytte.github.io/ampvis2/reference/example_taxonomy.md)
+  : A minimal example of taxonomy
+- [`midasfunctions`](https://kasperskytte.github.io/ampvis2/reference/midasfunctions.md)
+  : Functional information about microbes at Genus level
+
+# Articles
+
+### All vignettes
+
+- [Introduction to
+  ampvis2](https://kasperskytte.github.io/ampvis2/articles/ampvis2.md):
+- [Frequently Asked
+  Questions](https://kasperskytte.github.io/ampvis2/articles/faq.md):

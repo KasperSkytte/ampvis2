@@ -35,7 +35,7 @@
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/amp_rename.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/amp_timeseries.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/amp_venn.html</loc></url>
-<url><loc>https://kasperskytte.github.io/ampvis2/reference/ampvis2.html</loc></url>
+<url><loc>https://kasperskytte.github.io/ampvis2/reference/ampvis2-package.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/as.data.table.DNAbin.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/checkReqPkg.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/dist.JSD.html</loc></url>
@@ -45,6 +45,7 @@
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/example_otutable.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/example_taxonomy.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/extractFunctions.html</loc></url>
+<url><loc>https://kasperskytte.github.io/ampvis2/reference/extractGenus.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/filter_otus.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/findOTUcol.html</loc></url>
 <url><loc>https://kasperskytte.github.io/ampvis2/reference/getLowestTaxLvl.html</loc></url>
