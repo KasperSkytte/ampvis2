@@ -21,16 +21,17 @@ parseTaxonomy <- function(x) {
   # rename all taxonomy columns except OTU column
   taxcols <- tolower(colnames(x)) %in% c("domain", tolower(tax_levels[-8]))
   colnames(x)[taxcols] <- stringr::str_to_title(colnames(x)[taxcols])
-  
+
+  # allow both Kingdom or Domain column, but not both at once.
+  # A Domain column is used as the Kingdom level throughout ampvis2
+  if (all(c("Domain", "Kingdom") %in% colnames(x))) {
+    stop("Cannot have both Domain and Kingdom columns at the same time in taxonomy.", call. = FALSE)
+  } else if (any(colnames(x) %in% "Domain")) {
+    colnames(x)[colnames(x) %in% "Domain"] <- "Kingdom"
+  }
+
   # identify which columns contain taxonomy
   taxcolnames <- dplyr::intersect(tax_levels, colnames(x))
-  
-  # allow both Kingdom or Domain column, but not both at once
-  if (all(c("Domain", "Kingdom") %in% taxcolnames)) {
-    stop("Cannot have both Domain and Kingdom columns at the same time in taxonomy.", call. = FALSE)
-  } else if (any("Domain" %in% taxcolnames)) {
-    tax_levels[1] <- "Domain" -> colnames(tax)[1]
-  }
   
   # fill into dummy taxonomy by merging by OTU
   tax <- merge(
@@ -137,7 +138,7 @@ import <- function(x, ...) {
       # if ext is .sintax expect sintax format and parse accordingly
       if (ext %in% "sintax") {
         DF <- do.call(
-          fread,
+          "fread",
           c(
             input = x,
             sep = "\t",
@@ -165,7 +166,7 @@ import <- function(x, ...) {
         data.table::setDF(DF, rownames = DF[, OTU])
       } else {
         DF <- do.call(
-          fread,
+          "fread",
           c(
             input = x,
             data.table = FALSE,
@@ -176,7 +177,10 @@ import <- function(x, ...) {
       # use read_excel() if xls, xlsx
     } else if (ext %in% c("xls", "xlsx")) {
       checkReqPkg("readxl")
-      DF <- readxl::read_excel(x, ...)
+      DF <- do.call(
+        readxl::read_excel,
+        c(path = x, add_args[names(add_args) %in% names(formals(readxl::read_excel))])
+      )
       # if ext is .biom expect BIOM format and parse correctly
     } else if (ext %in% "biom") {
       checkReqPkg(
@@ -198,7 +202,18 @@ import <- function(x, ...) {
       
       # extract the taxonomy
       taxlist <- lapply(biom$rows, function(x) {
-        x$metadata$taxonomy
+        md <- x$metadata
+        if (is.list(md) && !is.null(md[["taxonomy"]])) {
+          md[["taxonomy"]]
+        } else if (!is.null(names(md)) && any(grepl("^taxonomy", names(md)))) {
+          # taxonomy split into separate fields, fx taxonomy1, taxonomy2, ...
+          unlist(md[grepl("^taxonomy", names(md))], use.names = FALSE)
+        } else if (is.character(md) && is.null(names(md))) {
+          # an unnamed array is the taxonomy itself (fx written by biomformat::write_biom())
+          md
+        } else {
+          NULL
+        }
       })
       
       # check if taxonomy is empty for all OTU's, use ID's as OTU's if so
@@ -225,6 +240,11 @@ import <- function(x, ...) {
         DF <- cbind(abund, tax) # no need for merge()
       }
       
+      # OTU ID's are the row names
+      if (!any(colnames(DF) %in% "OTU")) {
+        DF[["OTU"]] <- rownames(DF)
+      }
+
       # extract the sample metadata
       metadatalist <- lapply(biom$columns, function(x) {
         x$metadata
@@ -405,20 +425,22 @@ amp_load <- function(otutable,
       stop("No taxonomy found in the phyloseq object and is required for ampvis2", call. = FALSE)
     
     #OTUs must be in rows, not columns
-    if(taxa_are_rows(physeq)) {
-      otutable <- as.data.frame(otu_table(physeq)@.Data)
+    if(phyloseq::taxa_are_rows(physeq)) {
+      otutable <- as.data.frame(phyloseq::otu_table(physeq)@.Data)
     } else {
-      otutable <- as.data.frame(t(otu_table(physeq)@.Data))
+      otutable <- as.data.frame(t(phyloseq::otu_table(physeq)@.Data))
     }
     
     #tax_table is assumed to have OTUs in rows too
-    taxonomy <- tax_table(physeq)@.Data
+    taxonomy <- as.data.frame(phyloseq::tax_table(physeq)@.Data)
+    taxonomy[["OTU"]] <- rownames(taxonomy)
+    otutable[["OTU"]] <- rownames(otutable)
     
     #extract sample_data (metadata)
     if(!is.null(physeq@sam_data)) {
       metadata <- data.frame(
-        sample_data(physeq),
-        row.names = sample_names(physeq), 
+        phyloseq::sample_data(physeq),
+        row.names = phyloseq::sample_names(physeq), 
         stringsAsFactors = FALSE, 
         check.names = FALSE
       )
@@ -446,7 +468,7 @@ amp_load <- function(otutable,
     
     #extract phylogenetic tree, assumed to be of class "phylo"
     if(!is.null(physeq@phy_tree)) {
-      tree <- phy_tree(physeq)
+      tree <- phyloseq::phy_tree(physeq)
     } else
       tree <- NULL
     
@@ -458,7 +480,7 @@ amp_load <- function(otutable,
       )
       #convert XStringSet to DNAbin using a temporary file (easiest)
       fasta <- tempfile(pattern = "ampvis2_", fileext = ".fa")
-      writeXStringSet(physeq@refseq, filepath = fasta)
+      Biostrings::writeXStringSet(physeq@refseq, filepath = fasta)
     } else
       fasta <- NULL
     
@@ -653,9 +675,24 @@ amp_load <- function(otutable,
   
   ### data: return the data in a combined list w or w/o refseq. The rows of tax are ordered by
   # the rownames of abund, and the columns of abund are ordered by the metadata rownames
+  # OTUs missing in the taxonomy get an empty taxonomy
+  missingOTUs <- setdiff(rownames(abund0), rownames(tax))
+  if (length(missingOTUs) > 0L) {
+    emptytax <- as.data.frame(
+      matrix(
+        "",
+        nrow = length(missingOTUs),
+        ncol = ncol(tax),
+        dimnames = list(missingOTUs, colnames(tax))
+      ),
+      stringsAsFactors = FALSE
+    )
+    emptytax[["OTU"]] <- missingOTUs
+    tax <- rbind(tax, emptytax)
+  }
   data <- list(
     abund = abund0[, rownames(metadata0), drop = FALSE],
-    tax = tax[rownames(tax) %in% rownames(abund0), , drop = FALSE],
+    tax = tax[rownames(abund0), , drop = FALSE],
     metadata = metadata0
   )
 
@@ -665,14 +702,28 @@ amp_load <- function(otutable,
     if (is.character(fasta) &
       length(fasta) == 1 &
       is.null(dim(fasta))) {
-      refseq <- ape::read.FASTA(unzip_file(fasta), ...)[data$tax$OTU]
+      add_args <- list(...)
+      refseq <- do.call(
+        ape::read.FASTA,
+        c(file = unzip_file(fasta), add_args[names(add_args) %in% names(formals(ape::read.FASTA))])
+      )
+      refseq <- refseq[names(refseq) %in% data$tax$OTU]
     } else if (!inherits(fasta, c("DNAbin", "AAbin"))) {
       stop("fasta must be of class \"DNAbin\" or \"AAbin\" as loaded with the ape::read.FASTA() function.", call. = FALSE)
     } else if(inherits(fasta, c("DNAbin", "AAbin"))) {
-      refseq <- fasta[data$tax$OTU]
+      refseq <- fasta[names(fasta) %in% data$tax$OTU]
     }
-    if (all(sapply(refseq, is.null))) {
+    if (length(refseq) == 0L) {
       stop("No sequences match any OTU's", call. = FALSE)
+    }
+    # same order as the OTUs in the abundance table
+    refseq <- refseq[order(match(names(refseq), data$tax$OTU))]
+    if (!all(data$tax$OTU %in% names(refseq))) {
+      warning(
+        sum(!data$tax$OTU %in% names(refseq)),
+        " OTU(s) have no matching sequence in the provided fasta",
+        call. = FALSE
+      )
     }
     data$refseq <- refseq
   }
@@ -683,17 +734,21 @@ amp_load <- function(otutable,
     if (is.character(tree) &
       length(tree) == 1 &
       is.null(dim(tree))) {
-      tree <- ape::read.tree(unzip_file(tree), ...)
+      add_args <- list(...)
+      tree <- do.call(
+        ape::read.tree,
+        c(file = unzip_file(tree), add_args[names(add_args) %in% names(formals(ape::read.tree))])
+      )
     } else if (!inherits(tree, "phylo")) {
       stop("The provided phylogenetic tree must be of class \"phylo\" as loaded with the ape::read.tree() function.", call. = FALSE)
+    }
+    if (!any(tree$tip.label %in% data$tax$OTU)) {
+      stop("No tree tip labels match any OTU's", call. = FALSE)
     }
     tree <- ape::drop.tip(
       phy = tree,
       tip = tree$tip.label[!tree$tip.label %in% data$tax$OTU]
     )
-    if (is.null(tree)) {
-      stop("No tree tip labels match any OTU's", call. = FALSE)
-    }
     data$tree <- tree
   }
 
