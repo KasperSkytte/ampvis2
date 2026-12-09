@@ -60,7 +60,7 @@ amp_export_otutable <- function(data,
 
     ## Re-arrange after coloumns after metadata
     re <- as.character(data$metadata[, 1])
-    data$abund <- data$abund[, re]
+    data$abund <- data$abund[, re, drop = FALSE]
 
     ## Add new sample names
     colnames(data$abund) <- as.character(unlist(data$metadata[, id]))
@@ -73,7 +73,7 @@ amp_export_otutable <- function(data,
       stop(paste("`sort_samples` does not match `id`"), call. = FALSE)
     }
 
-    data$abund <- data$abund[, sort_samples]
+    data$abund <- data$abund[, sort_samples, drop = FALSE]
   }
 
   # merge abundances and taxonomy by rownames

@@ -130,10 +130,14 @@ amp_filter_taxa <- function(data,
       data$tax <- newtax
     }
     data$abund <- data$abund[rownames(data$abund) %in% rownames(data$tax), , drop = FALSE]
+    # keep the same order of OTUs in taxonomy and abundance table
+    data$tax <- data$tax[rownames(data$abund), , drop = FALSE]
 
     # subset sequences
-    if (any(names(data) == "refseq")) {
-      data$refseq <- data$refseq[rownames(data$tax)]
+    if (!is.null(data$refseq)) {
+      # sometimes there is taxonomy alongside the OTU ID's. Anything after a ";" will be ignored
+      names_stripped <- stringr::str_split(names(data$refseq), ";", simplify = TRUE)[, 1]
+      data$refseq <- data$refseq[names_stripped %in% rownames(data$tax)]
     }
 
     # subset tree
