@@ -7,7 +7,7 @@
 dist.JSD(abund, pseudocount = 0.000001)
 }
 \arguments{
-\item{abund}{Abundance table with OTU counts, in \code{ampvis2} objects it is available with simply data$abund.}
+\item{abund}{Abundance table with samples as rows and OTUs as columns, i.e. the transposed \code{data$abund} of an \code{ampvis2} object. Distances are calculated between the rows.}
 
 \item{pseudocount}{Pseudocount to use instead of 0-divisions. (\emph{default:} \code{0.000001})}
 }

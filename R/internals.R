@@ -234,11 +234,11 @@ dist.unifrac <- function(abund,
   }
   OTU <- as.matrix(abund)
   ntip <- length(tree$tip.label)
-  if (ntip != nrow(OTU)) {
+  if (ntip != nrow(OTU) || !setequal(rownames(OTU), tree$tip.label)) {
     stop("OTU table and phylogenetic tree do not match", call. = FALSE)
   }
-  # if(!all(rownames(OTU) == tree$tip.label))
-  #  OTU <- OTU[tree$tip.label, , drop = FALSE]
+  # the rows of the OTU table must be in the same order as the tree tip labels
+  OTU <- OTU[tree$tip.label, , drop = FALSE]
   node.desc <- matrix(tree$edge[order(tree$edge[, 1]), ][, 2], byrow = TRUE, ncol = 2)
   edge_array <- matrix(0,
     nrow = ntip + tree$Nnode,
@@ -267,8 +267,10 @@ dist.unifrac <- function(abund,
     foreach::registerDoSEQ()
   } else if (num_threads > 1) {
     doParallel::registerDoParallel(num_threads)
+    on.exit(foreach::registerDoSEQ(), add = TRUE)
   }
   spn <- combn(colnames(OTU), 2, simplify = FALSE)
+  `%dopar%` <- foreach::`%dopar%`
   distlist <- foreach::foreach(i = spn) %dopar% {
     A <- i[1]
     B <- i[2]
@@ -310,7 +312,7 @@ dist.unifrac <- function(abund,
 
 #' Calculate Jensen-Shannon Divergence distances
 #'
-#' @param abund Abundance table with OTU counts, in \code{ampvis2} objects it is available with simply data$abund.
+#' @param abund Abundance table with samples as rows and OTUs as columns, i.e. the transposed \code{data$abund} of an \code{ampvis2} object. Distances are calculated between the rows.
 #' @param pseudocount Pseudocount to use instead of 0-divisions. (\emph{default:} \code{0.000001})
 #'
 #' @return A distance matrix of class \code{dist}.
@@ -420,7 +422,7 @@ aggregate_abund <- function(abund,
   # and print a status message with the number of removed OTUs
   newtax <- tax[which(nchar(tax[[lowestTaxLevel]]) > 1 &
     !is.na(tax[[lowestTaxLevel]]) &
-    !grepl("^\\b[dkpcofgs]*[_:;]*\\b$", tax[[lowestTaxLevel]])), ]
+    !grepl("^[dkpcofgs]?[_:;]*$", tax[[lowestTaxLevel]])), ]
   newabund <- abund[rownames(newtax), , drop = FALSE]
   if (nrow(newtax) != nrow(tax)) {
     message(paste0(
@@ -671,7 +673,7 @@ checkReqPkg <- function(pkg, msg = "") {
       call. = FALSE
     )
   }
-  require(pkg, quietly = TRUE, character.only = TRUE)
+  invisible(TRUE)
 }
 
 #' @title Coerce DNAbin object to data.table
@@ -684,6 +686,7 @@ checkReqPkg <- function(pkg, msg = "") {
 #'
 #' @return a data.table
 #' @keywords internal
+#' @exportS3Method data.table::as.data.table
 as.data.table.DNAbin <- function(x, ...) {
   dt <- data.table(
     name = names(x),
@@ -727,26 +730,39 @@ matchOTUs <- function(
   }
   
   refseq_dt <- as.data.table(data$refseq)
-  
-  #inner join (i.e. keep only rows in d_seqs_dt and order rows according to d_seqs_dt)
+
+  # only use the first name if the same sequence occurs more than once in fasta
+  fasta_dt <- unique(fasta_dt, by = "seq")
+
+  # right join (i.e. keep all rows in refseq_dt in the same order)
   merged_seqs <- fasta_dt[refseq_dt, on = "seq"]
-  
-  #generate new names for those with no match in ASV DB
+
+  # generate new names for those with no match in ASV DB
+  unmatched <- is.na(merged_seqs[["name"]])
   if (isTRUE(rename_unmatched)) {
-    merged_seqs[is.na(name), name := paste0(unmatched_prefix, 1:nrow(.SD))]
-  } else if (isFALSE(rename_unmatched)) {
-    merged_seqs[is.na(name), name := i.name]
+    merged_seqs[unmatched, name := paste0(unmatched_prefix, seq_len(sum(unmatched)))]
+  } else {
+    merged_seqs[unmatched, name := i.name]
   }
-  
-  #rename everywhere in ampvis2 object
-  rownames(data$abund) <- merged_seqs[["name"]]
-  if(any(colnames(data$abund) %in% "OTU")) {
-    data$abund[["OTU"]] <- merged_seqs[["name"]]
+
+  # rename everywhere in ampvis2 object by matching the old names
+  # (which are the names of the sequences in refseq)
+  new_names <- stats::setNames(merged_seqs[["name"]], merged_seqs[["i.name"]])
+  rename <- function(x) {
+    x <- as.character(x)
+    ifelse(x %in% names(new_names), new_names[x], x)
   }
-  rownames(data$tax) <- merged_seqs[["name"]]
-  data$tax[["OTU"]] <- merged_seqs[["name"]]
-  names(data$refseq) <- merged_seqs[["name"]]
-  
+  rownames(data$abund) <- rename(rownames(data$abund))
+  if (any(colnames(data$abund) %in% "OTU")) {
+    data$abund[["OTU"]] <- rownames(data$abund)
+  }
+  rownames(data$tax) <- rename(rownames(data$tax))
+  data$tax[["OTU"]] <- rownames(data$tax)
+  names(data$refseq) <- unname(new_names)
+  if (!is.null(data$tree)) {
+    data$tree$tip.label <- rename(data$tree$tip.label)
+  }
+
   return(data)
 }
 
@@ -768,7 +784,7 @@ unzip_file <- function(file) {
       archive_files <- archive_files[, 1L, drop = TRUE]
     }
     if (length(archive_files) == 0L) {
-      stop("No files in the zip file", call = FALSE)
+      stop("No files in the zip file", call. = FALSE)
     } else if (length(archive_files) > 1L) {
       stop("Compressed zip files containing more than 1 file are not supported. Decompress manually and supply a path to a single file.", call. = FALSE)
     } else if (length(archive_files) == 1L) {
