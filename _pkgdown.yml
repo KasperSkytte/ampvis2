@@ -4,12 +4,8 @@ home:
   - text: Latest stable release
     href: https://github.com/kasperskytte/ampvis2
 template:
-  params:
-    bootswatch: yeti
-    docsearch:
-      api_key: b0ba3a3eb751685982ccf010113f380a
-      index_name: ampvis2
-    ganalytics: UA-93913019-2
+  bootstrap: 5
+  bootswatch: yeti
 reference:
 - title: Data and filtering
   desc: Functions for loading, exporting and subsetting the data.
@@ -59,16 +55,13 @@ reference:
   - midasfunctions
 navbar:
   title: ampvis2
-  left:
-  - text: Home
-    href: index.html
-  - text: Get Started
-    href: articles/ampvis2.html
-  - text: Functions
-    href: reference/index.html
-  - text: FAQ
-    href: articles/faq.html
-  right:
-  - icon: fa-github fa-lg
-    href: https://github.com/kasperskytte/ampvis2
-
+  structure:
+    left: [home, intro, reference, faq]
+    right: [search, github]
+  components:
+    home:
+      text: Home
+      href: index.html
+    faq:
+      text: FAQ
+      href: articles/faq.html

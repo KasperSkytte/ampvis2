@@ -35,7 +35,7 @@ The `amp_load` function also supports importing data directly from any of the co
 
 The data is then loaded and combined into a single `ampvis2` class object by the `amp_load()` function, which makes the workflow a bit simpler as everything is performed on a single object and can be manipulated by dedicated functions. The data structure used in `ampvis2` is inspired by that of the [phyloseq](https://joey711.github.io/phyloseq/index.html) R package, but instead of being an abstract S4 class object it's a simple `list` of data frames. The individual elements of the object is otherwise the same and resembles that of a typical amplicon data set (otutable, metadata, taxonomy, FASTA sequences, tree). Below is a simple illustration of the data structure and typical workflow of `ampvis2`:
 
-![](workflow.png)
+![Diagram of the ampvis2 data structure and workflow: an OTU table with taxonomy, sample metadata and sequences are loaded with amp_load() into an ampvis2 object (abund, tax, metadata, refseq, tree), which can be explored, subset and filtered, and visualised with functions such as amp_heatmap() and amp_ordinate().](workflow.png)
 
 ## Filtering and subsetting
 With the `ampvis2` package comes a large example data set with 573 samples taken from the activated sludge from 55 Danish Wastewater Treatment Plants in the period 2006-2013, which can be loaded with `data("MiDAS")`. Simply typing the name of any ampvis2 object in the console will show a short summary of the data:
