@@ -205,3 +205,42 @@ test_that("amp_heatmap fetches and caches function data from the MiDAS field gui
   expect_identical(get("midasfg_function_data", envir = .ampvis2_cache)$Genus, "Tetrasphaera")
   rm(list = ls(.ampvis2_cache), envir = .ampvis2_cache)
 })
+
+test_that("amp_heatmap functions plot works below Genus level (#164)", {
+  fd <- midasfunctions
+  # the example data has no species, so add 2 species to each genus
+  d <- small
+  hasGenus <- nchar(d$tax$Genus) > 3
+  d$tax$Species[hasGenus] <- paste0(
+    "s__", sub("^g__", "", d$tax$Genus[hasGenus]), " sp", seq_len(sum(hasGenus)) %% 2L + 1L
+  )
+  for (empty in c("remove", "best")) {
+    hf <- amp_heatmap(
+      d,
+      group_by = "Period",
+      normalise = FALSE,
+      tax_aggregate = "Species",
+      tax_add = "Genus",
+      tax_empty = empty,
+      tax_show = 15,
+      plot_functions = TRUE,
+      function_data = fd
+    )
+    expect_s3_class(hf, "hmfunplot")
+    # one row in the functions plot per row in the heatmap, in the same order
+    rows <- levels(droplevels(hf$heatmap$data$Display))
+    expect_identical(levels(hf$functions$data$Display), rows)
+    expect_setequal(as.character(hf$functions$data$Display), rows)
+    expect_identical(nrow(hf$functions$data), length(rows) * 6L)
+    expect_no_error(ggplot2::ggplot_build(hf$functions))
+  }
+  # multiple species of the same genus get the functions of the genus
+  genera <- extractGenus(rows, c("Genus", "Species"))
+  dupGenus <- genera[duplicated(genera) & !is.na(genera) & genera %in% fd$Genus][1]
+  skip_if(is.na(dupGenus))
+  funs <- hf$functions$data[hf$functions$data$Display %in% rows[genera %in% dupGenus], ]
+  funs <- funs[order(funs$Function), ]
+  perRow <- tapply(as.character(funs$Value), as.character(funs$Display), paste, collapse = " ")
+  expect_length(perRow, sum(genera %in% dupGenus))
+  expect_length(unique(perRow), 1L)
+})

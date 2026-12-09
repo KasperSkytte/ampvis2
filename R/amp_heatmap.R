@@ -33,7 +33,7 @@
 #' @param round Number of digits to show with the values. (\emph{default:} \code{1})
 #' @param normalise (\emph{logical}) Transform the OTU read counts to be in percent per sample. (\emph{default:} \code{TRUE})
 #' @param textmap (\emph{logical}) Return a data frame to print as raw text instead of a ggplot2 object. (\emph{default:} \code{FALSE})
-#' @param plot_functions Return a 2-column grid plot instead, showing known functional information about the Genus-level OTUs next to the heatmap. By default, this functional information is retrieved directly from \url{https://midasfieldguide.org}. When using this feature, make sure that either \code{tax_aggregate} or \code{tax_add} is set to "Genus" and that Genus is the lowest level in either. (\emph{default:} \code{FALSE})
+#' @param plot_functions Return a 2-column grid plot instead, showing known functional information about the Genus-level OTUs next to the heatmap. By default, this functional information is retrieved directly from \url{https://midasfieldguide.org}. When using this feature, make sure that either \code{tax_aggregate} or \code{tax_add} is set to "Genus". Rows at a lower taxonomic level than Genus, fx \code{tax_aggregate = "Species"}, are shown with the functions of their genus. (\emph{default:} \code{FALSE})
 #' @param function_data If \code{plot_functions} is set to \code{TRUE}: A data frame with functional information at Genus level. The first column must be the Genus names and any other column(s) can be any property or metabolic function of the individual Genera. If \code{NULL} then data will be retrieved directly from \url{https://midasfieldguide.org}. (\emph{default:} \code{NULL})
 #' @param functions If \code{plot_functions} is set to \code{TRUE}: A vector with the functions to be displayed (column names in the \code{functions_data} data frame). If data is succesfully retrieved from \url{https://midasfieldguide.org} then the available functions are the same as the columns of the included \code{\link{midasfunctions}} data set (except the first column). (\emph{default:} \code{c("MiDAS","Filamentous", "AOB", "NOB", "PAO", "GAO")})
 #' @param rel_widths If \code{plot_functions} is set to \code{TRUE}: A vector with the relative widths of the heatmap and function grid when \code{plot_functions = TRUE}. (\emph{default:} \code{c(0.75, 0.25)})
@@ -520,34 +520,38 @@ amp_heatmap <- function(data,
 
     # Return a function grid next to the heatmap with known functions about the Genera
     if (isTRUE(plot_functions)) {
-      # Retrieve the genus names from the plot
+      # Retrieve the genus names of each row in the heatmap. Multiple rows can
+      # belong to the same genus, fx when tax_aggregate = "Species"
+      displayLevels <- levels(droplevels(heatmap$data$Display))
       names <- data.frame(
-        Genus = extractGenus(
-          levels(droplevels(heatmap$data$Display)),
-          union(tax_add, tax_aggregate)
-        ),
+        Display = displayLevels,
+        Genus = extractGenus(displayLevels, union(tax_add, tax_aggregate)),
         stringsAsFactors = FALSE
       )
 
       # Merge the genus and function information
       nameFunc <- merge(
         x = names,
-        y = function_data[, c("Genus", functions)],
+        y = unique(function_data[, c("Genus", functions), drop = FALSE]),
+        by = "Genus",
         all.x = TRUE,
-        all.y = FALSE
+        all.y = FALSE,
+        sort = FALSE
       )
+      nameFunc <- nameFunc[!duplicated(nameFunc$Display), colnames(nameFunc) != "Genus", drop = FALSE]
       nameFunc[is.na(nameFunc)] <- "NT"
       nameFuncM <- data.table::melt(
         data.table::as.data.table(nameFunc),
-        id.vars = "Genus",
+        id.vars = "Display",
         value.name = "Value",
         variable.name = "Function"
       )
       #hard coded for now, ideally pull from data (values will likely never change though)
       nameFuncM$Value <- factor(nameFuncM$Value, levels = c("POS", "VAR", "NEG", "NT"))
-      nameFuncM$Genus <- factor(nameFuncM$Genus, levels = names$Genus)
+      # same order as the rows in the heatmap
+      nameFuncM$Display <- factor(nameFuncM$Display, levels = displayLevels)
 
-      functions_plot <- ggplot(nameFuncM, aes(x = Function, y = Genus, color = Value)) +
+      functions_plot <- ggplot(nameFuncM, aes(x = Function, y = Display, color = Value)) +
         geom_point(size = 4) +
         scale_color_manual(values = c("#31a354", "orange", "#f03b20", "grey90"), drop = FALSE) +
         theme(
@@ -592,9 +596,7 @@ amp_heatmap <- function(data,
       textmap <- merge(cbind(textmap,
         Genus = extractGenus(as.character(textmap$Display), union(tax_add, tax_aggregate))
       ),
-      function_data[, c("Genus", switch(isTRUE(plot_functions),
-        functions
-      )), drop = FALSE],
+      unique(function_data[, c("Genus", functions), drop = FALSE]),
       by = "Genus",
       all.x = TRUE,
       all.y = FALSE,
