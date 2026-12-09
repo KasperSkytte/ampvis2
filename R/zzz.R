@@ -10,10 +10,10 @@
   options(scipen = 6)
   setDTthreads(0)
   # Check for new github release version. (Not master branch version, release version!)
-  if (!interactive()) {
+  if (!is_interactive()) {
     return()
   } else {
-    installed_version <- as.character(utils::packageVersion(pkg))
+    installed_version <- as.character(packageVersion(pkg))
     packageStartupMessage(
       paste0(
         "This is ",
@@ -26,22 +26,22 @@
     gitHubUser <- "kasperskytte"
     tryCatch(
       {
-        DESCRIPTION <- readLines(
+        DESCRIPTION <- read_remote_description(
           paste0(
             "https://raw.githubusercontent.com/",
             gitHubUser,
             "/",
             pkg,
-            "/master/DESCRIPTION"
+            "/main/DESCRIPTION"
           )
         )
-        remote_version <- gsub("Version:\\s*", "", DESCRIPTION[grep("Version:", DESCRIPTION)])
-        if (installed_version < remote_version) {
+        remote_version <- gsub("Version:\\s*", "", DESCRIPTION[grep("^Version:", DESCRIPTION)])
+        if (package_version(installed_version) < package_version(remote_version)) {
           packageStartupMessage(
             paste0(" (newer version ", remote_version, " available)"),
             appendLF = FALSE
           )
-        } else if (installed_version >= remote_version) {
+        } else {
           packageStartupMessage(" (up to date)", appendLF = FALSE)
         }
       },
@@ -54,4 +54,17 @@
     )
     packageStartupMessage(". Great documentation is available at the ampvis2 website: https://kasperskytte.github.io/ampvis2/", appendLF = TRUE)
   }
+}
+
+# package-level environment used to cache data within a session,
+# fx data downloaded from the MiDAS field guide
+.ampvis2_cache <- new.env(parent = emptyenv())
+
+# wrappers to make .onAttach() testable
+is_interactive <- function() {
+  interactive()
+}
+
+read_remote_description <- function(url) {
+  readLines(url, warn = FALSE)
 }
