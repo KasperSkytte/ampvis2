@@ -117,7 +117,8 @@ amp_boxplot <- function(data,
     setkey(Display, .Group) %>%
     unique() %>%
     as.data.frame()
-  TotalCounts <- group_by(abund6, Display) %>%
+  TotalCounts <- unique(abund6[, c("Display", ".Group", "Abundance")]) %>%
+    group_by(Display) %>%
     summarise(Abundance = match.fun(sort_by)(Abundance)) %>%
     arrange(desc(Abundance))
   abund6$Display <- factor(abund6$Display, levels = rev(TotalCounts$Display))

@@ -75,8 +75,10 @@ amp_alphadiv <- function(data,
   validMeasures <- c("uniqueotus", "shannon", "simpson", "invsimpson")
   if (is.null(measure)) {
     measure <- validMeasures
-  } else if (!is.null(measure) & any(!measure %in% validMeasures)) {
-    measure <- measure %>% tolower()
+  } else {
+    measure <- tolower(measure)
+  }
+  if (any(!measure %in% validMeasures)) {
     warning("Some or none of the provided measures were not recognised, calculating all. Valid options are:\n", paste0(validMeasures, collapse = ", "), call. = FALSE)
     measure <- validMeasures
   }
@@ -160,12 +162,12 @@ amp_alphadiv <- function(data,
     ggplot(
       plot_data,
       aes(
-        x = if(is.null(plot_group_by)) {
+        x = if (is.null(plot_group_by)) {
           sampleIDvarname
         } else {
-          eval(parse(text = plot_group_by))
+          .data[[plot_group_by]]
         },
-        y = value
+        y = .data[["value"]]
       )
     ) +
     {

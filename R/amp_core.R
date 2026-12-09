@@ -118,7 +118,7 @@ amp_core <- function(data,
     )
   ) +
     geom_point() +
-    xlab(paste0("Observed in N groups/samples (", group_by, ")")) +
+    xlab(paste0("Observed in N groups/samples (", paste(group_by, collapse = ", "), ")")) +
     ylab(paste0("Part of top ", core_pct, "% of all reads\n in N groups/samples")) +
     scale_color_gradientn(colors = rev(RColorBrewer::brewer.pal(5, "RdYlBu")), trans = "log10") +
     theme_minimal()

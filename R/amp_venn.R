@@ -72,7 +72,7 @@ amp_venn <- function(data,
   }
 
   ## Add OTU names to the abundance information
-  abund1 <- cbind.data.frame(data[["abund"]], data$tax[, "OTU", drop = FALSE])
+  abund1 <- cbind.data.frame(data[["abund"]], OTU = rownames(data[["abund"]]))
 
   ## Melt the dataframe for subsequent processing
   abund2 <- tidyr::gather(data = abund1, key = SeqID, value = Abundance, -OTU)
@@ -149,7 +149,7 @@ amp_venn <- function(data,
 
     ## Generate lists of species in each group
 
-    ot <- cbind.data.frame(data$tax, data$abund) %>%
+    ot <- cbind.data.frame(data$tax[rownames(data$abund), , drop = FALSE], data$abund) %>%
       mutate(Shared = "Non-core") %>%
       mutate(Shared = ifelse(OTU %in% as.character(unique(c_A$OTU)), colnames(a)[2], Shared))
 
@@ -228,7 +228,7 @@ amp_venn <- function(data,
         plot.margin = unit(c(0, 0, 0, 0), "mm")
       )
 
-    ot <- cbind.data.frame(data$tax, data$abund) %>%
+    ot <- cbind.data.frame(data$tax[rownames(data$abund), , drop = FALSE], data$abund) %>%
       mutate(Shared = "Non-core") %>%
       mutate(
         Shared = ifelse(OTU %in% as.character(unique(c_A$OTU)), colnames(a)[2], Shared),
@@ -352,7 +352,7 @@ amp_venn <- function(data,
         plot.margin = unit(c(0, 0, 0, 0), "mm")
       )
 
-    ot <- cbind.data.frame(data$tax, data$abund) %>%
+    ot <- cbind.data.frame(data$tax[rownames(data$abund), , drop = FALSE], data$abund) %>%
       mutate(Shared = "Non-core") %>%
       mutate(
         Shared = ifelse(OTU %in% as.character(unique(c_ABC$OTU)), "Core", Shared),

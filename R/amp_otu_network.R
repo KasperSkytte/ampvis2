@@ -119,27 +119,26 @@ amp_otu_network <- function(data,
     subset(Abundance > min_abundance) %>%
     # Subset to dominant species in each sample
     select(-Abundance) %>%
-    network(directed = FALSE)
+    network::network(directed = FALSE)
 
-  ## Add data to nodes
-  x <- data.frame(SampleID = network.vertex.names(netw), stringsAsFactors = F)
-
-  xsamples <- filter(x, !grepl("Taxa", SampleID)) %>%
-    merge(data$metadata, all.x = T, by = 1)
-
+  ## Add data to nodes, vertices are either samples or taxa
+  vertices <- as.character(network::network.vertex.names(netw))
+  isSample <- vertices %in% as.character(data$metadata$SampleID)
   if (is.null(color_by)) {
-    xsamples$Description <- "Sample"
+    description <- rep("Sample", length(vertices))
   } else {
-    xsamples$Description <- as.character(xsamples[, color_by])
+    description <- as.character(
+      data$metadata[[color_by]][match(vertices, data$metadata$SampleID)]
+    )
   }
 
-  set.vertex.attribute(netw, "snames", c(rep("Sample", nrow(xsamples)), rep("Taxa", nrow(x) - nrow(xsamples))))
-  set.vertex.attribute(netw, "stype", c(xsamples$Description, rep("Taxa", nrow(x) - nrow(xsamples))))
-  set.vertex.attribute(netw, "nsize", c(rep(3, nrow(xsamples)), rep(1, nrow(x) - nrow(xsamples))))
+  network::set.vertex.attribute(netw, "snames", ifelse(isSample, "Sample", "Taxa"))
+  network::set.vertex.attribute(netw, "stype", ifelse(isSample, description, "Taxa"))
+  network::set.vertex.attribute(netw, "nsize", ifelse(isSample, 3, 1))
 
   ## Make network plot
 
-  p <- ggnet2(netw,
+  p <- GGally::ggnet2(netw,
     color = "stype",
     node.alpha = 0.7,
     edge.color = "grey80",
@@ -147,7 +146,7 @@ amp_otu_network <- function(data,
     ...
   ) +
     scale_color_brewer(palette = "Set1", name = "") +
-    scale_size_discrete(guide = F, range = c(3, 6))
+    scale_size_manual(values = c("1" = 3, "3" = 6), guide = "none")
 
   return(p)
 }

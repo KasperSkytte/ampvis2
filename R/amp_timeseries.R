@@ -195,15 +195,15 @@ amp_timeseries <- function(data,
       abund7 <- abund7[, .(Value = mean(Value, na.rm = TRUE)), by = c(time_variable, tax_aggregate)]
     }
     if (isTRUE(split)) {
-      p <- ggplot(abund7, aes_string(x = time_variable, y = "Value", group = tax_aggregate))
+      p <- ggplot(abund7, aes(x = .data[[time_variable]], y = .data[["Value"]], group = .data[[tax_aggregate]]))
     } else if (!isTRUE(split)) {
-      p <- ggplot(abund7, aes_string(x = time_variable, y = "Value", group = tax_aggregate, color = tax_aggregate))
+      p <- ggplot(abund7, aes(x = .data[[time_variable]], y = .data[["Value"]], group = .data[[tax_aggregate]], color = .data[[tax_aggregate]]))
     }
   } else if (!is.null(group_by)) {
     if (isTRUE(split)) {
-      p <- ggplot(abund7, aes_string(x = time_variable, y = "Value", color = ".Group", group = "DisplayGroup"))
+      p <- ggplot(abund7, aes(x = .data[[time_variable]], y = .data[["Value"]], color = .data[[".Group"]], group = .data[["DisplayGroup"]]))
     } else if (!isTRUE(split)) {
-      p <- ggplot(abund7, aes_string(x = time_variable, y = "Value", color = ".Group", group = "DisplayGroup", linetype = tax_aggregate, shape = tax_aggregate))
+      p <- ggplot(abund7, aes(x = .data[[time_variable]], y = .data[["Value"]], color = .data[[".Group"]], group = .data[["DisplayGroup"]], linetype = .data[[tax_aggregate]], shape = .data[[tax_aggregate]]))
     }
   }
   p <- p +
@@ -238,7 +238,7 @@ amp_timeseries <- function(data,
   }
 
   if (isTRUE(plotly)) {
-    return(ggplotly(p, tooltip = c(".Group", tax_aggregate, "Date", "Value")))
+    return(plotly::ggplotly(p, tooltip = c("colour", "group", "x", "y")))
   } else if (!isTRUE(plotly)) {
     return(p)
   }

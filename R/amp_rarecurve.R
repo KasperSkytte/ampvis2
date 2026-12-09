@@ -78,14 +78,20 @@ amp_rarecurve <- function(data,
   )
   p <- ggplot(
     gg,
-    aes_string(
-      x = "Reads",
-      y = "Species",
-      group = colnames(data[["metadata"]])[1],
-      color = color_by
+    aes(
+      x = .data[["Reads"]],
+      y = .data[["Species"]],
+      group = .data[[colnames(data[["metadata"]])[1]]]
     )
   ) +
-    geom_line() +
+    {
+      if (!is.null(color_by)) {
+        geom_line(aes(color = .data[[color_by]]))
+      } else {
+        geom_line()
+      }
+    } +
+    labs(color = color_by) +
     theme_classic() +
     theme(
       axis.text.x = element_text(size = 10, vjust = 0.3, angle = 90),
