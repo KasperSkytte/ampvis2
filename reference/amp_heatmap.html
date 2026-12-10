@@ -31,7 +31,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Heatmap</h1>
-      <small class="dont-index">Source: <a href="https://github.com/kasperskytte/ampvis2/blob/v3.0.0/R/amp_heatmap.R" class="external-link"><code>R/amp_heatmap.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/kasperskytte/ampvis2/blob/main/R/amp_heatmap.R" class="external-link"><code>R/amp_heatmap.R</code></a></small>
       <div class="d-none name"><code>amp_heatmap.Rd</code></div>
     </div>
 
@@ -187,7 +187,7 @@
 
 
 <dt id="arg-plot-functions">plot_functions<a class="anchor" aria-label="anchor" href="#arg-plot-functions"></a></dt>
-<dd><p>Return a 2-column grid plot instead, showing known functional information about the Genus-level OTUs next to the heatmap. By default, this functional information is retrieved directly from <a href="https://midasfieldguide.org" class="external-link">https://midasfieldguide.org</a>. When using this feature, make sure that either <code>tax_aggregate</code> or <code>tax_add</code> is set to "Genus" and that Genus is the lowest level in either. (<em>default:</em> <code>FALSE</code>)</p></dd>
+<dd><p>Return a 2-column grid plot instead, showing known functional information about the Genus-level OTUs next to the heatmap. By default, this functional information is retrieved directly from <a href="https://midasfieldguide.org" class="external-link">https://midasfieldguide.org</a>. When using this feature, make sure that either <code>tax_aggregate</code> or <code>tax_add</code> is set to "Genus". Rows at a lower taxonomic level than Genus, fx <code>tax_aggregate = "Species"</code>, are shown with the functions of their genus. (<em>default:</em> <code>FALSE</code>)</p></dd>
 
 
 <dt id="arg-function-data">function_data<a class="anchor" aria-label="anchor" href="#arg-function-data"></a></dt>

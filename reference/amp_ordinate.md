@@ -249,9 +249,10 @@ amp_ordinate(
 
 - species_nlabels:
 
-  Number of the most extreme species labels to plot (ordered by the sum
-  of the numerical values of the x,y coordinates. Only makes sense with
-  PCA/RDA).
+  Number of species labels to plot. For nMDS the most abundant species
+  are labelled, otherwise the species furthest from the origin (largest
+  sum of the squared x,y coordinates), which mostly makes sense with
+  PCA/RDA.
 
 - species_label_taxonomy:
 

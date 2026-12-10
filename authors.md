@@ -13,7 +13,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/kasperskytte/ampvis2/blob/v3.0.0/inst/CITATION)
+[`inst/CITATION`](https://github.com/kasperskytte/ampvis2/blob/main/inst/CITATION)
 
 ampvis2: an R package to analyse and visualise 16S rRNA amplicon data.
 Andersen K.S., Kirkegaard R.H., Karst S.M., Albertsen M. (2018) bioRxiv.

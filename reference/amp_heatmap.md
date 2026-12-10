@@ -179,8 +179,9 @@ amp_heatmap(
   information about the Genus-level OTUs next to the heatmap. By
   default, this functional information is retrieved directly from
   <https://midasfieldguide.org>. When using this feature, make sure that
-  either `tax_aggregate` or `tax_add` is set to "Genus" and that Genus
-  is the lowest level in either. (*default:* `FALSE`)
+  either `tax_aggregate` or `tax_add` is set to "Genus". Rows at a lower
+  taxonomic level than Genus, fx `tax_aggregate = "Species"`, are shown
+  with the functions of their genus. (*default:* `FALSE`)
 
 - function_data:
 
